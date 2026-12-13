@@ -3,6 +3,7 @@ import { createKodik, isKodik } from '../../../resolvers/kodik.mjs';
 import { createCdnVideoHub, isCdnVideoHub } from '../../../resolvers/cdnvideohub.mjs';
 import { createCollaps, isCollaps } from '../../../resolvers/collaps.mjs';
 import { extractItems, item, option, slug } from './mapper.mjs';
+import { createTvSource } from './tv.mjs';
 const fallbackTypes = [
   { value: 'tv', label: 'TV' },
   { value: 'movie', label: 'source_filter.type.movie' },
@@ -11,6 +12,22 @@ const fallbackTypes = [
   { value: 'special', label: 'source_filter.type.special' },
 ];
 export default function createSource(context) {
+  const legacy = createLegacySource(context);
+  if (new URL(context.baseUrl).hostname !== 'yummyanime.tv') return legacy;
+  const tv = createTvSource(context);
+  return Object.fromEntries(
+    Object.keys(tv).map((method) => [
+      method,
+      async (args) => {
+        const { baseUrl } = await context.settings.network();
+        const active = !baseUrl || new URL(baseUrl).hostname === 'yummyanime.tv' ? tv : legacy;
+        return active[method](args);
+      },
+    ]),
+  );
+}
+
+function createLegacySource(context) {
   const site = async () => {
     const config = await context.settings.network();
     return config.baseUrl

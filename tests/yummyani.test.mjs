@@ -3,6 +3,48 @@ import assert from 'node:assert/strict';
 import createSource from '../sources/yummyani/src/index.mjs';
 import { item } from '../sources/yummyani/src/mapper.mjs';
 
+test('YummyAnime TV keeps the catalogue filter URL and uses query-based text search pagination', async () => {
+  const baseUrl = 'https://yummyanime.tv';
+  const calls = [];
+  const source = createSource({
+    baseUrl,
+    settings: { network: async () => ({}) },
+    http: {
+      request: async (input) => {
+        calls.push(input);
+        return {
+          url: input.url,
+          body: input.method === 'POST' ? { url: '/catalog/drama?sort=rating-desc' } : '<main />',
+        };
+      },
+    },
+    html: {
+      extract: async () => ({
+        cards: [{ url: '/42-example.html', title: 'Fixture', poster: '/uploads/poster.jpg' }],
+        pages: ['/index.php/page/3/?do=search'],
+      }),
+    },
+  });
+  const result = await source.search({ page: 2, searchTerm: 'Anime & film' });
+  const query = new URL(calls.at(-1).url);
+  assert.equal(query.pathname, '/index.php');
+  assert.equal(query.searchParams.get('page'), '2');
+  assert.equal(query.searchParams.get('story'), 'Anime & film');
+  assert.equal(result.items[0].id, 'yummyani-tv-42');
+  assert.equal(result.hasMore, true);
+  const filters = {
+    genres: ['Drama'],
+    sort: ['rating;desc'],
+    from_year: ['2020'],
+    to_year: ['2025'],
+  };
+  await source.search({ page: 2, selectedFilters: filters });
+  assert.equal(calls.at(-1).url, baseUrl + '/catalog/drama/page/2/?sort=rating-desc');
+  const form = new URLSearchParams(new URLSearchParams(calls.at(-2).body).get('data'));
+  assert.equal(form.get('genre'), 'Drama');
+  assert.equal(form.get('r.year'), '2020;2025');
+});
+
 test('YummyAni preserves a distinct original title when the English field duplicates the display title', () => {
   const data = {
     anime_url: 'fixture',

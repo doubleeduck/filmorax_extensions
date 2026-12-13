@@ -17,7 +17,7 @@
       "description": "source.description.yummyani",
       "language": "russian",
       "category": "anime",
-      "baseUrl": "https://ru.yummyani.me/api",
+      "baseUrl": "https://yummyanime.tv",
       "isNsfw": false,
       "supportsTorrentSearch": true,
       "capabilities": [
@@ -32,14 +32,19 @@
         "auth"
       ],
       "parameters": {
-        "siteOrigin": "https://ru.yummyani.me"
+        "siteOrigin": "https://yummyanime.tv"
       },
       "web": {
-        "loginUrl": "https://ru.yummyani.me",
-        "cookieOrigins": ["https://ru.yummyani.me"]
+        "loginUrl": "https://yummyanime.tv/",
+        "cookieOrigins": ["https://yummyanime.tv"]
       },
       "network": {
         "origins": [
+          "https://yummyanime.tv",
+          "https://ani5.top",
+          "https://ani6.top",
+          "https://ani7.top",
+          "https://ani8.top",
           "https://ru.yummyani.me",
           "https://kodik.info",
           "https://kodikplayer.com",
@@ -56,7 +61,7 @@
           "https://multikland.net",
           "https://stiven-king.com"
         ],
-        "imageOrigins": ["https://yummyani.me", "https://yani.tv"],
+        "imageOrigins": ["https://yummyanime.tv", "https://yummyani.me", "https://yani.tv"],
         "streamOrigins": [
           "https://solodcdn.com",
           "https://interkh.com",
@@ -77,7 +82,7 @@
           "https://multikland.net",
           "https://stiven-king.com"
         ],
-        "authOrigins": ["https://ru.yummyani.me"],
+        "authOrigins": ["https://yummyanime.tv", "https://ru.yummyani.me"],
         "methods": ["GET", "POST"],
         "maxConcurrentRequests": 4,
         "allowUserBaseUrl": true,

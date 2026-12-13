@@ -1,4 +1,4 @@
-import { text, array, object, first, dedupe } from '../../../sdk/video.mjs';
+import { text, array, object, first, dedupe, fail } from '../../../sdk/video.mjs';
 import { menuRows, buildFilters, catalogPath, sortForm, section } from './filters.mjs';
 import { createPlayer, embedSupported } from './player.mjs';
 import { isCollaps } from '../../../resolvers/collaps.mjs';
@@ -80,29 +80,45 @@ export default function createSource(context) {
     origin = async () =>
       ((await context.settings.network()).baseUrl || context.baseUrl).replace(/\/+$/, '');
   async function get(path, { params = {}, body, referer } = {}) {
-    const base = await origin(),
-      url = new URL(base + path);
-    for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
-    const response = await context.http.request({
-      method: body ? 'POST' : 'GET',
-      url: url.href,
-      responseType: 'text',
-      userAgentProfile: 'browser',
-      headers: {
-        Accept: 'text/html',
-        'Accept-Language': 'ru-RU,ru;q=0.9,en-US;q=0.8,en;q=0.7',
-        Origin: new URL(base).origin,
-        Referer: referer || base + '/',
-        ...(body
-          ? {
-              'Content-Type': 'application/x-www-form-urlencoded',
-              'X-Requested-With': 'XMLHttpRequest',
-            }
-          : {}),
-      },
-      ...(body ? { body: new URLSearchParams(body).toString() } : {}),
-    });
-    return { base: response.url || url.href, html: text(response.body) };
+    async function request(base, page) {
+      const url = new URL(base + path);
+      for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
+      const response = await context.http.request({
+        method: body ? 'POST' : 'GET',
+        url: url.href,
+        responseType: 'text',
+        userAgentProfile: 'browser',
+        headers: {
+          Accept: 'text/html',
+          'Accept-Language': 'ru-RU,ru;q=0.9,en-US;q=0.8,en;q=0.7',
+          Origin: new URL(base).origin,
+          Referer: page || base + '/',
+          ...(body
+            ? {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-Requested-With': 'XMLHttpRequest',
+              }
+            : {}),
+        },
+        ...(body ? { body: new URLSearchParams(body).toString() } : {}),
+      });
+      const html = text(response.body);
+      if (/<title>\s*(?:Checking your browser|Just a moment|Проверяем, что вы не бот)/i.test(html))
+        throw fail('HDRezka returned a browser verification page', 'challenge_required');
+      return { base: response.url || url.href, html };
+    }
+    const base = await origin();
+    try {
+      return await request(base, referer);
+    } catch (error) {
+      if (
+        base === 'https://hdrezka.inc' &&
+        base !== context.baseUrl &&
+        ['challenge_required', 'network', 'timeout'].includes(error?.code)
+      )
+        return request(context.baseUrl);
+      throw error;
+    }
   }
   async function getFilters({ refresh = false } = {}) {
     if (filters && !refresh) return filters;
@@ -350,7 +366,10 @@ export default function createSource(context) {
                 'hdrezka://stream/' + encodeURIComponent(first(row.id, contentId)),
               );
               for (const [key, value] of Object.entries({
-                base,
+                base:
+                  new URL(base).origin === new URL(configuredBase).origin
+                    ? configuredBase
+                    : new URL(base).origin,
                 translator_id: first(translator.id, translationId),
                 season: text(row.season),
                 episode: text(row.episode),

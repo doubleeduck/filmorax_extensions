@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import createSource from '../sources/hdrezka/src/index.mjs';
 import { catalogPath, menuRows, sortForm } from '../sources/hdrezka/src/filters.mjs';
 import {
   decodePlaylist,
@@ -7,6 +8,27 @@ import {
   cinemarMedia,
   createPlayer,
 } from '../sources/hdrezka/src/player.mjs';
+
+test('HDRezka retries the same route on the new default when the old mirror returns a challenge', async () => {
+  const calls = [];
+  const source = createSource({
+    baseUrl: 'https://hdrezka.film',
+    settings: { network: async () => ({ baseUrl: 'https://hdrezka.inc' }) },
+    http: {
+      request: async ({ url }) => {
+        calls.push(new URL(url));
+        return { url, body: calls.length === 1 ? '<title>Just a moment...</title>' : '<main />' };
+      },
+    },
+    html: { extract: async () => ({ cards: [], next: [] }) },
+  });
+  await source.search({ searchTerm: 'fixture' });
+  assert.deepEqual(
+    calls.map((url) => url.origin),
+    ['https://hdrezka.inc', 'https://hdrezka.film'],
+  );
+  assert.equal(calls[0].pathname + calls[0].search, calls[1].pathname + calls[1].search);
+});
 test('HDRezka preserves real genre exceptions, legacy filters and POST sorting', () => {
   const menu = menuRows([{ url: '/serialy/serial-muzyka/', name: 'Music' }]);
   assert.equal(

@@ -17,7 +17,7 @@
       "description": "source.description.hdrezka",
       "language": "russian",
       "category": "movies",
-      "baseUrl": "https://hdrezka.inc",
+      "baseUrl": "https://hdrezka.film",
       "isNsfw": false,
       "supportsTorrentSearch": true,
       "capabilities": [
@@ -35,6 +35,7 @@
       "network": {
         "origins": [
           "https://hdrezka.inc",
+          "https://hdrezka.film",
           "https://cinemar.cc",
           "https://nextembed.ws",
           "https://ortified.ws",
@@ -46,7 +47,7 @@
           "https://stiven-king.com"
         ],
         "authOrigins": ["https://hdrezka.inc"],
-        "imageOrigins": ["https://hdrezka.inc"],
+        "imageOrigins": ["https://hdrezka.inc", "https://hdrezka.film"],
         "streamOrigins": [
           "https://interkh.com",
           "https://cinemap.cc",

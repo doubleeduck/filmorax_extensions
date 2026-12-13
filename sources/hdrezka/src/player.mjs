@@ -60,8 +60,27 @@ export function playlistVariants(value, headers = {}) {
   }
   return dedupe(variants, (v) => `${v.quality}:${v.url}`);
 }
+
+function decodeCinemarText(payload) {
+  const bytes =
+    typeof Uint8Array.fromBase64 === 'function'
+      ? Uint8Array.fromBase64(payload)
+      : base64Bytes(payload);
+  const chunks = [];
+  for (let i = 0; i < bytes.length; i += 8192)
+    chunks.push(String.fromCharCode(...bytes.subarray(i, i + 8192)));
+  return decodeURIComponent(
+    chunks
+      .join('')
+      .replace(/[%\x80-\xff]/g, (char) => '%' + char.charCodeAt(0).toString(16).padStart(2, '0')),
+  );
+}
+
 export function cinemarMedia(html, embed) {
-  const encoded = literalProperty(html, 'file');
+  // Large series embed the current ASCII envelope directly in a quoted field.
+  const encoded =
+    /(?:["']file["']|\bfile)\s*:\s*(["'])(#2\d{2}[^"'\\]+)\1/.exec(html)?.[2] ??
+    literalProperty(html, 'file');
   if (typeof encoded !== 'string') return [];
   let best = [],
     score = 0;
@@ -82,7 +101,7 @@ export function cinemarMedia(html, embed) {
           return part.slice(2 * count, part.length - count - 1) + part.slice(0, count);
         })
         .join('');
-      current = JSON.parse(base64Text(payload));
+      current = JSON.parse(decodeCinemarText(payload));
     } catch {}
   }
   for (let offset = 0; offset <= 24 && offset < encoded.length; offset++) {
@@ -119,8 +138,9 @@ export function cinemarMedia(html, embed) {
     best
       .map((row, index) => {
         try {
-          const uri = new URL(text(row.file), embed);
-          const url = uri.protocol === 'https:' && mediaMime(uri.href) ? uri.href : '';
+          const file = text(row.file);
+          const uri = file ? new URL(file, embed) : null;
+          const url = uri?.protocol === 'https:' && mediaMime(uri.href) ? uri.href : '';
           const data = text(row.data);
           if (!url && (!data || data.length > 16384 || !text(row.id))) return null;
           const title = text(row.title2),
@@ -161,6 +181,9 @@ export const embedSupported = (value) => {
   }
 };
 export function cinemarGroups(media, lazy) {
+  const uri = new URL(lazy);
+  uri.searchParams.delete('media_id');
+  const episodeUrl = uri.href + (uri.search ? '&' : '?') + 'media_id=';
   const voices = new Map();
   for (const row of media) {
     if (!voices.has(row.voice)) voices.set(row.voice, []);
@@ -174,19 +197,15 @@ export function cinemarGroups(media, lazy) {
     subtitle: 'Cinemar',
     episodes: rows
       .sort((a, b) => Number(a.season) - Number(b.season) || Number(a.episode) - Number(b.episode))
-      .map((row) => {
-        const uri = new URL(lazy);
-        uri.searchParams.set('media_id', row.id);
-        return {
-          id: 'hdrezka-cinemar-' + row.id,
-          title: row.title,
-          number: row.episode,
-          season: row.season,
-          subtitle: voice,
-          url: uri.href,
-          durationSeconds: row.durationSeconds,
-        };
-      }),
+      .map((row) => ({
+        id: 'hdrezka-cinemar-' + row.id,
+        title: row.title,
+        number: row.episode,
+        season: row.season,
+        subtitle: voice,
+        url: episodeUrl + encodeURIComponent(row.id),
+        durationSeconds: row.durationSeconds,
+      })),
   }));
 }
 export function createPlayer(context) {
