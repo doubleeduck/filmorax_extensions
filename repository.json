@@ -15,5 +15,5 @@
     "twodhive",
     "yummyani"
   ],
-  "hostFeatures": ["torrents.torrserver"]
+  "hostFeatures": ["torrents.torrserver", "tv.live"]
 }
