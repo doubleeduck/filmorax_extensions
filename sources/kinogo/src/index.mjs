@@ -2,7 +2,7 @@ import { text, array, object, first, dedupe, fail } from '../../../sdk/video.mjs
 import { createCollaps, isCollaps } from '../../../resolvers/collaps.mjs';
 export const titlePath = (value) => {
   try {
-    const path = new URL(value, 'https://go3.kinogo.cc').pathname;
+    const path = new URL(value, 'https://go4.kinogo.cc').pathname;
     return /^\/\d+-[^/]+\.html$/.test(path) ? path.slice(1, -5) : '';
   } catch {
     return '';
@@ -10,7 +10,7 @@ export const titlePath = (value) => {
 };
 export const catalogPath = (value) => {
   try {
-    const path = new URL(value, 'https://go3.kinogo.cc').pathname;
+    const path = new URL(value, 'https://go4.kinogo.cc').pathname;
     return /^\/(?:filmy|serialy|multfilmy|multserialy|anime-multfilmy|anime-serialy|tv-shou)(?:\/[a-z0-9_-]+)?\/$|^\/collection-[a-z0-9_-]+\/$/.test(
       path,
     )

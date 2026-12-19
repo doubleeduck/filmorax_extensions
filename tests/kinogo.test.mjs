@@ -11,7 +11,7 @@ test('Kinogo identifiers and filter paths cannot escape their site routes', () =
 
 test('Kinogo loads the current Collaps embed and keeps the selected episode', async () => {
   const definition = manifest.sources[0];
-  const player = 'https://api.embf.net';
+  const player = 'https://api.datavex.ws';
   assert.ok(definition.network.origins.includes(player));
   assert.ok(manifest.resolvers[0].origins.includes(player));
   const source = createSource({
@@ -29,7 +29,7 @@ test('Kinogo loads the current Collaps embed and keeps the selected episode', as
     html: {
       extract: async () => ({
         title: 'Fixture',
-        players: [{ lazy: '//api.embf.net/embed/movie/42?host=kinogo.cc' }],
+        players: [{ lazy: '//api.datavex.ws/embed/movie/42?host=kinogo.cc' }],
       }),
       text: async () => ['', ''],
     },

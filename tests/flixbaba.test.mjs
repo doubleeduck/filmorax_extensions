@@ -4,6 +4,7 @@ import { createDecipheriv } from 'node:crypto';
 import { decodeVidy } from '../sources/flixbaba/src/vidy.mjs';
 import { decryptUrls, wasmKeyCandidates } from '../sources/flixbaba/src/vsembed.mjs';
 import { item } from '../sources/flixbaba/src/mapper.mjs';
+import createSource from '../sources/flixbaba/src/index.mjs';
 import { flixbabaFixture } from './support/flixbaba_fixture.mjs';
 
 test('FlixBaba sends normalized explicit IMDb IDs only to supporting hosts', () => {
@@ -25,6 +26,45 @@ test('FlixBaba Vidy decoder matches the existing public mvm1 test vector', () =>
   assert.equal(decoded.sources[0].quality, '1080');
   assert.throws(() => decodeVidy(publicVector, 'wrong-seed', 603));
   assert.throws(() => decodeVidy(publicVector, 'fixture-seed', 604));
+});
+test('FlixBaba reports retired Videasy URLs as unavailable without a network request', async () => {
+  const source = createSource({});
+  await assert.rejects(
+    source.resolveStream({ url: 'flixbaba://stream?provider=videasy&tmdbId=603' }),
+    (error) => error.code === 'source_unavailable',
+  );
+});
+test('FlixBaba preserves the CDN access error when the provider denies playback', async () => {
+  const denied = Object.assign(new Error('HTTP 403'), { code: 'access_denied' });
+  const source = createSource({
+    baseUrl: 'https://flixbaba.st',
+    settings: { network: async () => ({}) },
+    html: { extract: async () => '/config' },
+    http: {
+      request: async ({ url }) => {
+        switch (new URL(url).pathname) {
+          case '/embed/movie':
+            return { body: 'embed' };
+          case '/config':
+            return { body: { src: '/landing' } };
+          case '/landing':
+            return { body: 'window.CFG = {playerUrl:"/player"}' };
+          case '/player':
+            return { body: 'window.CONFIG = {api:"/streams"}' };
+          case '/streams':
+            return { body: { data: { stream_urls: ['https://cdn.test/master.m3u8'] } } };
+          case '/generate.php':
+            throw denied;
+          default:
+            assert.fail('Unexpected provider request');
+        }
+      },
+    },
+  });
+  await assert.rejects(
+    source.resolveStream({ url: 'flixbaba://stream?provider=vsembed&tmdbId=603' }),
+    (error) => error === denied,
+  );
 });
 test('FlixBaba reads WASM data masks without executing WASM and decrypts the current ChaCha envelope', async () => {
   const fixture = flixbabaFixture(),
@@ -54,7 +94,7 @@ test('FlixBaba reads WASM data masks without executing WASM and decrypts the cur
   ]);
   assert.throws(() => wasmKeyCandidates(wasm.subarray(0, 15)));
 });
-test('FlixBaba preserves item/provider/episode IDs and every season for all four providers', () => {
+test('FlixBaba preserves item/provider/episode IDs and every season for the available providers', () => {
   const result = item(
     {
       id: 603,
@@ -72,7 +112,7 @@ test('FlixBaba preserves item/provider/episode IDs and every season for all four
   assert.equal(result.id, 'flixbaba-tv-603-fixture');
   assert.deepEqual(
     result.playbackGroups.map((g) => g.id),
-    ['flixbaba-vidy', 'flixbaba-vsembed', 'flixbaba-framextv', 'flixbaba-videasy'],
+    ['flixbaba-vidy', 'flixbaba-vsembed', 'flixbaba-framextv'],
   );
   for (const group of result.playbackGroups) {
     assert.equal(group.episodes.length, 5);

@@ -679,9 +679,7 @@ permissions. TorrServer example:
 Add the feature ID to `repository.json.hostFeatures` and the publisher's grant
 scope. The package enables existing screens and settings; inventing a feature
 name does not implement it. A new feature type first needs support in the
-application's public contract. See `examples/torrserver/` for TorrServer
-and `examples/live_tv/` for Live TV (`tv.live`). Users configure countries,
-playlists and provider accounts in the app for each profile.
+application's public contract. See `examples/torrserver/` for TorrServer.
 
 ## 8. Packaging and publishing
 

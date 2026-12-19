@@ -196,6 +196,7 @@ test('non-NSFW Shikimori has an icon, catalogue and an explicitly permitted shar
   assert.deepEqual(manifest.sources[0].parameters, {});
   assert.ok(manifest.sources[0].network.origins.includes('https://plapi.cdnvideohub.com'));
   assert.ok(manifest.sources[0].network.origins.includes('https://player.cdnvideohub.com'));
+  assert.ok(manifest.sources[0].network.imageOrigins.includes('https://img.shikiimg.com'));
   assert.equal(manifest.sources[0].presentation.icon, 'assets/icon.png');
   assert.equal(manifest.sources[0].network.userAgentProfile, 'browser');
   assert.equal(manifest.sources[0].presentation.imageHeaders.Referer, '{baseOrigin}/');

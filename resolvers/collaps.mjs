@@ -17,7 +17,7 @@ export function isCollaps(input) {
       (uri.protocol === 'collaps:' && uri.hostname === 'embed') ||
       (uri.protocol === 'https:' &&
         uri.pathname.startsWith('/embed/') &&
-        (uri.host === 'api.embf.net' ||
+        (['api.embf.net', 'api.datavex.ws'].includes(uri.host) ||
           collapsHosts.some((host) => uri.hostname === host || uri.hostname.endsWith('.' + host))))
     );
   } catch {

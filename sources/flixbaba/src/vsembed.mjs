@@ -144,7 +144,9 @@ export function createVsembed(context) {
       embed.searchParams.set('season', season);
       embed.searchParams.set('episode', episode);
     }
-    const html = text(await request(embed, { referer: 'https://flixbaba.best/' })),
+    const site =
+      (await context.settings?.network())?.baseUrl || context.baseUrl || 'https://flixbaba.st';
+    const html = text(await request(embed, { referer: site.replace(/\/+$/, '') + '/' })),
       api = endpoint(
         embed,
         text(await context.html.extract(html, { selector: '#player_iframe', attr: 'data-api' })),
@@ -192,6 +194,7 @@ export function createVsembed(context) {
       urls = await decryptUrls(context, raw, wasm);
     } else throw fail('Provider returned no native streams');
     const headers = { Referer: player.origin + '/', Origin: player.origin };
+    let accessError;
     for (const value of dedupe(urls, (v) => v)) {
       try {
         const uri = endpoint(player, value),
@@ -225,8 +228,11 @@ export function createVsembed(context) {
         if (variants.length) return { variants };
       } catch (error) {
         if (critical(error)) throw error;
+        if (['access_denied', 'challenge_required', 'auth_required'].includes(error?.code))
+          accessError ??= error;
       }
     }
-    throw fail('Provider CDN has no accessible HLS streams', 'stream_unavailable');
+    if (accessError) throw accessError;
+    throw fail('Provider CDN has no accessible HLS streams', 'source_unavailable');
   };
 }

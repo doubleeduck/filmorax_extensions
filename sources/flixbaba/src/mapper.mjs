@@ -71,7 +71,6 @@ const providers = [
   ['vidy', 'Vidy'],
   ['vsembed', 'VSEmbed'],
   ['framextv', 'FrameXTV'],
-  ['videasy', 'Videasy'],
 ];
 function groups(data, type, title, year) {
   const seasons = array(data.seasons)
@@ -95,7 +94,6 @@ function groups(data, type, title, year) {
       vsembed: 'flixBabaVsembed',
       vidy: 'flixBabaVidy',
       framextv: 'flixBabaFrameXtv',
-      videasy: 'flixBabaVideasy',
     }[provider],
     playerLabel: label,
     title: label,

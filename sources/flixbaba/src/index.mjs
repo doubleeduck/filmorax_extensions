@@ -1,4 +1,4 @@
-import { text, array, object, first, dedupe, fail } from '../../../sdk/video.mjs';
+import { text, array, object, dedupe, fail } from '../../../sdk/video.mjs';
 import { filters, idParts, item } from './mapper.mjs';
 import { createVidy } from './vidy.mjs';
 import { createVsembed } from './vsembed.mjs';
@@ -75,106 +75,6 @@ export default function createSource(context) {
       context.supportsExternalMediaIds,
     );
   }
-  async function videasy(uri) {
-    const p = uri.searchParams,
-      parts = uri.pathname.split('/').filter(Boolean),
-      type = p.get('mediaType') === 'tv' || parts[0] === 'tv' ? 'tv' : 'movie',
-      id = first(p.get('tmdbId'), parts[1]),
-      title = text(p.get('title')),
-      year = text(p.get('year'));
-    if (!id || !title || !year) throw fail('Videasy requires title, year and TMDB ID');
-    const compound = parts[2]?.split('-') ?? [],
-      season = first(p.get('season'), compound[1], parts[2], '1'),
-      episode = first(p.get('episode'), parts[3], compound[2], '1'),
-      url = new URL('https://api.videasy.net/mb-flix/sources-with-title'),
-      headers = { Origin: 'https://player.videasy.net', Referer: 'https://player.videasy.net/' };
-    for (const [key, value] of Object.entries({
-      title,
-      mediaType: type,
-      year,
-      episodeId: episode,
-      seasonId: season,
-      tmdbId: id,
-      ...(text(p.get('imdbId')) ? { imdbId: p.get('imdbId') } : {}),
-    }))
-      url.searchParams.set(key, value);
-    const encrypted = text(
-      (
-        await context.http.request({
-          method: 'GET',
-          url: url.href,
-          responseType: 'text',
-          userAgentProfile: 'browser',
-          headers,
-        })
-      ).body,
-    );
-    if (!encrypted) throw fail('Videasy returned an empty response');
-    // Compatibility with the pre-migration provider: ciphertext only is sent
-    // to this explicitly declared decoder service; never app credentials.
-    const decoded = object(
-      (
-        await context.http.request({
-          method: 'POST',
-          url: 'https://enc-dec.app/api/dec-videasy',
-          responseType: 'json',
-          userAgentProfile: 'browser',
-          headers: { 'Content-Type': 'application/json' },
-          body: { text: encrypted, id },
-        })
-      ).body,
-    );
-    if (String(decoded.status) !== '200')
-      throw fail('Videasy decoder service failed', 'stream_unavailable');
-    const result = object(decoded.result),
-      variants = [];
-    for (const row of array(result.sources)) {
-      if (!/^https:\/\//.test(text(row.url))) continue;
-      const path = new URL(row.url).pathname.toLowerCase(),
-        mime = path.endsWith('.m3u8')
-          ? 'application/vnd.apple.mpegurl'
-          : path.endsWith('.mp4')
-            ? 'video/mp4'
-            : '';
-      if (mime)
-        variants.push({
-          url: row.url,
-          quality: text(row.quality).toLowerCase().replaceAll('p', '') || 'auto',
-          mimeType: mime,
-          headers: { Referer: headers.Referer },
-        });
-    }
-    if (!variants.length) throw fail('Videasy has no native files', 'stream_unavailable');
-    const preferred = [360, 480, 720].find((q) => variants.some((v) => Number(v.quality) === q));
-    const subtitles = dedupe(
-      [...array(result.subtitles), ...array(result.tracks), ...array(result.captions)]
-        .map((row) => {
-          const file = first(row.url, row.file);
-          if (!file) return null;
-          const uri = new URL(file, 'https://player.videasy.net/');
-          return uri.protocol === 'https:'
-            ? {
-                id: uri.href,
-                url: uri.href,
-                label: first(row.label, row.lang),
-                language: first(row.language, row.srclang, row.lang),
-                mimeType: uri.pathname.endsWith('.srt') ? 'application/x-subrip' : 'text/vtt',
-                headers: { Referer: headers.Referer },
-                isDefault: row.default === true,
-              }
-            : null;
-        })
-        .filter(Boolean),
-      (v) => v.id,
-    );
-    return {
-      variants: dedupe(variants, (v) => `${v.quality}:${v.url}`).map((v) => ({
-        ...v,
-        isPreferred: preferred != null && Number(v.quality) === preferred,
-      })),
-      subtitleTracks: subtitles,
-    };
-  }
   async function resolveStream({ url }) {
     const uri = new URL(url),
       provider =
@@ -187,7 +87,7 @@ export default function createSource(context) {
       throw fail('Unsupported FlixBaba URL');
     if (provider === 'vsembed') return vsembed(uri);
     if (provider === 'vidy' || provider === 'framextv') return vidy(uri);
-    if (provider === 'videasy') return videasy(uri);
+    if (provider === 'videasy') throw fail('Videasy has shut down', 'source_unavailable');
     throw fail('Unsupported FlixBaba provider');
   }
   return {

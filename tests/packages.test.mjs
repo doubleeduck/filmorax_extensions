@@ -24,18 +24,6 @@ test('feature example is reproducible, signed and contains no executable payload
   ]);
   assert.equal(manifest.icon, 'assets/icon.png');
 });
-test('Live TV grants only the built-in feature', async () => {
-  const live = fileURLToPath(new URL('../examples/live_tv', import.meta.url));
-  const result = await pack({ project: live, key, keyId: 'test.publisher' });
-  const manifest = verifyPackage(
-    result.archive,
-    Buffer.from(result.publicRecord.publicKey, 'base64'),
-  );
-  assert.deepEqual(manifest.contributions.hostFeatures, ['tv.live']);
-  assert.deepEqual(manifest.permissions, []);
-  assert.equal(manifest.entrypoint, undefined);
-});
-
 test('a different publisher cannot verify the package', async () => {
   const result = await pack({ project, key, keyId: 'test.publisher' });
   assert.throws(() => verifyPackage(result.archive, Buffer.alloc(32)), /signature/iu);

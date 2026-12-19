@@ -4,7 +4,7 @@
   "minRuntimeAbi": 1,
   "id": "filmorax.source.flixbaba",
   "name": "FlixBaba",
-  "description": "FlixBaba catalogue with four native providers; no browser player",
+  "description": "FlixBaba catalogue with native providers",
   "version": "1.0.0",
   "minAppVersion": "1.0.0",
   "publisherKeyId": "filmorax.sources",
@@ -17,7 +17,7 @@
       "description": "source.description.flixbaba",
       "language": "english",
       "category": "movies",
-      "baseUrl": "https://flixbaba.best",
+      "baseUrl": "https://flixbaba.st",
       "isNsfw": false,
       "supportsTorrentSearch": true,
       "capabilities": [
@@ -39,6 +39,7 @@
       },
       "network": {
         "origins": [
+          "https://flixbaba.st",
           "https://flixbaba.best",
           "https://api.themoviedb.org",
           "https://vsembed.ru",
@@ -46,17 +47,17 @@
           "https://data.vidsrc.sh",
           "https://www.vidy.st",
           "https://www.movy.bz",
+          "https://www.movy.sx",
           "https://api.wecollege.net",
-          "https://player.videasy.net",
-          "https://api.videasy.net",
-          "https://enc-dec.app"
+          "https://player.videasy.net"
         ],
         "imageOrigins": ["https://image.tmdb.org"],
         "streamOrigins": [
+          "https://learncodingfromscratch.online",
+          "https://simplegardeningtipsforbalconies.space",
           "https://oakhollowoutpost.space",
           "https://zenoak.top",
           "https://goldenkite.top",
-          "https://videasy.net",
           "https://vidsrc.sh"
         ],
         "methods": ["GET", "POST"],

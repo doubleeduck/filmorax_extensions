@@ -78,7 +78,7 @@ export function createVidy(context) {
       (type === 'tv' && (!/^[1-9]\d*$/.test(season) || !/^[1-9]\d*$/.test(episode)))
     )
       throw fail('Invalid Vidy title or episode');
-    const origin = p.get('provider') === 'framextv' ? 'https://www.movy.bz' : 'https://www.vidy.st',
+    const origin = p.get('provider') === 'framextv' ? 'https://www.movy.sx' : 'https://www.vidy.st',
       headers = { Origin: origin, Referer: origin + '/' },
       request = async (url, json = false) =>
         (
@@ -94,6 +94,7 @@ export function createVidy(context) {
       object(await request('https://api.wecollege.net/seed?mediaId=' + id, true)).seed,
     );
     if (!seed || seed.length > 1024) throw fail('Vidy seed is missing');
+    let accessError;
     for (const server of ['miami', 'atlanta', 'dallas']) {
       try {
         const url = new URL(`https://api.wecollege.net/${server}/sources`);
@@ -135,6 +136,10 @@ export function createVidy(context) {
                     : renditions.map((variant) => ({ ...variant, quality }));
                 } catch (error) {
                   if (critical(error)) throw error;
+                  if (
+                    ['access_denied', 'challenge_required', 'auth_required'].includes(error?.code)
+                  )
+                    accessError ??= error;
                   return [];
                 }
               }
@@ -160,8 +165,11 @@ export function createVidy(context) {
         };
       } catch (error) {
         if (critical(error)) throw error;
+        if (['access_denied', 'challenge_required', 'auth_required'].includes(error?.code))
+          accessError ??= error;
       }
     }
-    throw fail('Vidy returned no native sources', 'stream_unavailable');
+    if (accessError) throw accessError;
+    throw fail('Vidy returned no native sources', 'source_unavailable');
   };
 }

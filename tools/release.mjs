@@ -25,14 +25,11 @@ export async function prepareRelease({ key, keyId, output, channel, version, roo
     .filter((entry) => entry.isDirectory())
     .map((entry) => join(root, 'sources', entry.name));
   if (channel !== 'nsfw') {
-    for (const name of ['torrserver', 'live_tv']) {
-      const project = join(root, 'examples', name);
-      try {
-        await readFile(join(project, 'manifest.json'));
-        projects.push(project);
-      } catch (error) {
-        if (error.code !== 'ENOENT') throw error;
-      }
+    try {
+      await readFile(join(root, 'examples/torrserver/manifest.json'));
+      projects.push(join(root, 'examples/torrserver'));
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
     }
   }
   const artifacts = [],

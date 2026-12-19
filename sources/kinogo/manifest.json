@@ -17,7 +17,7 @@
       "description": "source.description.kinogo",
       "language": "russian",
       "category": "movies",
-      "baseUrl": "https://go3.kinogo.cc",
+      "baseUrl": "https://go4.kinogo.cc",
       "isNsfw": false,
       "supportsTorrentSearch": true,
       "capabilities": [
@@ -34,13 +34,15 @@
       ],
       "parameters": {},
       "web": {
-        "loginUrl": "https://go3.kinogo.cc",
-        "cookieOrigins": ["https://go3.kinogo.cc"]
+        "loginUrl": "https://go4.kinogo.cc",
+        "cookieOrigins": ["https://go4.kinogo.cc", "https://go3.kinogo.cc"]
       },
       "network": {
         "origins": [
+          "https://go4.kinogo.cc",
           "https://go3.kinogo.cc",
           "https://api.embf.net",
+          "https://api.datavex.ws",
           "https://nextembed.ws",
           "https://ortified.ws",
           "https://femd.ws",
@@ -50,10 +52,11 @@
           "https://multikland.net",
           "https://stiven-king.com"
         ],
-        "imageOrigins": ["https://go3.kinogo.cc", "https://kinogo.cc"],
+        "imageOrigins": ["https://go4.kinogo.cc", "https://go3.kinogo.cc", "https://kinogo.cc"],
         "streamOrigins": [
           "https://interkh.com",
           "https://api.embf.net",
+          "https://api.datavex.ws",
           "https://nextembed.ws",
           "https://ortified.ws",
           "https://femd.ws",
@@ -63,7 +66,7 @@
           "https://multikland.net",
           "https://stiven-king.com"
         ],
-        "authOrigins": ["https://go3.kinogo.cc"],
+        "authOrigins": ["https://go4.kinogo.cc", "https://go3.kinogo.cc"],
         "methods": ["GET", "POST"],
         "maxConcurrentRequests": 4,
         "allowUserBaseUrl": true,
@@ -90,6 +93,7 @@
       "schemes": ["collaps", "https", "http"],
       "origins": [
         "https://api.embf.net",
+        "https://api.datavex.ws",
         "https://nextembed.ws",
         "https://ortified.ws",
         "https://femd.ws",
