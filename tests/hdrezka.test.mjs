@@ -29,6 +29,52 @@ test('HDRezka retries the same route on the new default when the old mirror retu
   );
   assert.equal(calls[0].pathname + calls[0].search, calls[1].pathname + calls[1].search);
 });
+test('HDRezka keeps details and explains an explicit regional playback restriction', async () => {
+  const source = createSource({
+    baseUrl: 'https://hdrezka.film',
+    settings: { network: async () => ({}) },
+    http: { request: async ({ url }) => ({ url, body: '<div class="player-empty"></div>' }) },
+    html: {
+      extract: async () => ({
+        title: 'Fixture',
+        playbackNotice: 'К сожалению данное видео недоступно в вашей стране.',
+      }),
+    },
+  });
+  const detail = await source.loadDetails({ itemId: 'hdrezka-filmy%2F123-fixture' });
+  assert.equal(detail.title, 'Fixture');
+  assert.deepEqual(detail.playbackGroups, []);
+  assert.match(detail.metadata.find((row) => row.kind === 'status').value, /недоступно/);
+});
+test('HDRezka finds the supported player after an unrelated iframe and resolves a relative scheme', async () => {
+  const embed = 'https://cinemar.cc/embed/42';
+  const source = createSource({
+    baseUrl: 'https://hdrezka.film',
+    settings: { network: async () => ({}) },
+    http: {
+      request: async ({ url }) => ({
+        url,
+        body:
+          url === embed
+            ? JSON.stringify({
+                file: Buffer.from(
+                  JSON.stringify([{ id: 'one', file: 'https://host.cinemap.cc/one.m3u8' }]),
+                ).toString('base64'),
+              })
+            : '<main />',
+      }),
+    },
+    html: {
+      extract: async () => ({
+        title: 'Fixture',
+        iframes: [{ src: 'https://example.org/ad' }, { lazy: '//cinemar.cc/embed/42' }],
+      }),
+    },
+  });
+  const detail = await source.loadDetails({ itemId: 'hdrezka-filmy%2F123-fixture' });
+  assert.equal(detail.playbackGroups.length, 1);
+  assert.equal(new URL(detail.playbackGroups[0].episodes[0].url).searchParams.get('url'), embed);
+});
 test('HDRezka preserves real genre exceptions, legacy filters and POST sorting', () => {
   const menu = menuRows([{ url: '/serialy/serial-muzyka/', name: 'Music' }]);
   assert.equal(

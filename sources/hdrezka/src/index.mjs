@@ -49,12 +49,22 @@ const cardFields = {
   rating: { selector: 'i.entity, span[class*="rating"]', text: true },
 };
 const cardSelector = '.postItem, .relatedItem, .b-content__inline_item';
-const absolute = (value, base) => (text(value) ? new URL(value, base).href : '');
+const absolute = (value, base) => {
+  if (!text(value)) return '';
+  try {
+    const url = new URL(value, base);
+    return ['http:', 'https:'].includes(url.protocol) && !url.username && !url.password
+      ? url.href
+      : '';
+  } catch {
+    return '';
+  }
+};
 function card(row, base) {
   const path = titlePath(first(row.url, row.link, row.nestedLink, row.anchor)),
     title = first(row.title, row.image?.alt);
   if (!path || !title) return null;
-  const poster = absolute(first(row.image?.lazy, row.image?.src), base),
+  const poster = first(absolute(row.image?.lazy, base), absolute(row.image?.src, base)),
     subtitle = text(row.subtitle);
   return {
     id: 'hdrezka-' + encodeURIComponent(path),
@@ -251,9 +261,14 @@ export default function createSource(context) {
               all: true,
               fields: { url: { attr: 'data-src' }, title: { text: true } },
             },
-            iframe: {
+            iframes: {
               selector: 'iframe',
+              all: true,
               fields: { lazy: { attr: 'data-src' }, src: { attr: 'src' } },
+            },
+            playbackNotice: {
+              selector: '.playerWrap .player-empty, .player-empty',
+              text: true,
             },
             related: {
               selector:
@@ -331,7 +346,11 @@ export default function createSource(context) {
       } catch {}
       if (structured) break;
     }
-    const poster = absolute(first(structured, data.image?.src, data.image?.lazy), base),
+    const poster = first(
+        absolute(structured, base),
+        absolute(data.image?.lazy, base),
+        absolute(data.image?.src, base),
+      ),
       released = year(title + ' ' + info.map((v) => v.value).join(' ')),
       tags = dedupe(
         [
@@ -391,14 +410,15 @@ export default function createSource(context) {
           ),
         });
       }
-    let embeds = dedupe(
-      array(data.embeds).filter((v) => embedSupported(v.url)),
-      (v) => v.url,
+    const embeds = dedupe(
+      [
+        ...array(data.embeds),
+        ...array(data.iframes).map((row) => ({ url: first(row.lazy, row.src), title: 'HDRezka' })),
+      ]
+        .map((row) => ({ ...row, url: absolute(row.url, base) }))
+        .filter((row) => embedSupported(row.url)),
+      (row) => row.url,
     );
-    if (!embeds.length) {
-      const url = first(data.iframe?.lazy, data.iframe?.src);
-      if (embedSupported(url)) embeds = [{ url, title: 'HDRezka' }];
-    }
     const hydrated = await Promise.all(
       embeds.map(async (row, index) => {
         const uri = new URL('hdrezka://embed');
@@ -436,6 +456,15 @@ export default function createSource(context) {
       ...hydrated.filter((v) => !v.unresolved).flatMap((v) => v.groups),
       ...hydrated.filter((v) => v.unresolved).flatMap((v) => v.groups),
     );
+    if (
+      !groups.length &&
+      /недоступно в вашей стране|недоступен в вашем регионе/i.test(text(data.playbackNotice))
+    )
+      metadata.unshift({
+        kind: 'status',
+        labelKey: 'media.metadata.status',
+        value: text(data.playbackNotice).split('.')[0],
+      });
     return {
       id: 'hdrezka-' + encodeURIComponent(path),
       webUrl: new URL('/' + path + '.html', base).href,
