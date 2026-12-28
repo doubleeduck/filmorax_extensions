@@ -1,4 +1,12 @@
-import { text, array, object, fail, dedupe, hlsVariants } from '../../../sdk/video.mjs';
+import {
+  text,
+  array,
+  object,
+  fail,
+  dedupe,
+  hlsVariants,
+  jsonObjectAfter,
+} from '../../../sdk/video.mjs';
 function derive(value, size) {
   let state = 2166136261;
   for (let i = 0; i < value.length; i++)
@@ -58,7 +66,7 @@ export function createBabaStream(context) {
     ).body;
   async function resolve(url) {
     const match = /^twodhive:\/\/episode\/([1-9]\d*)\/([1-9]\d*)\?lang=(sub|dub)$/.exec(url);
-    if (!match) throw fail('Invalid 2Dhive episode', 'episode_not_found');
+    if (!match) throw fail('Invalid 2Dhive episode', 'chapter_not_found');
     const [, anime, episode, lang] = match,
       embed = `${context.parameters.playerOrigin}/embed/${anime}/${episode}/${lang}`;
     const html = text(
@@ -66,7 +74,7 @@ export function createBabaStream(context) {
     );
     if (html.length > 2000000) throw fail('Oversized player configuration', 'resource_limit');
     const raw = /var\s+CFG\s*=\s*(\{[^\r\n]+\})\s*;/.exec(html)?.[1];
-    if (!raw) throw fail('Player configuration is missing', 'stream_unavailable');
+    if (!raw) throw fail('Player configuration is missing', 'source_unavailable');
     const config = object(JSON.parse(raw)),
       key = text(config.pk),
       sid = text(config.sid),
@@ -133,13 +141,14 @@ export function createBabaStream(context) {
       data = await api('/api/resolve');
     }
     const media = https(text(data.u), embed);
+    if (data.t === 'iframe') return nestedStream(request, media, embed, lang);
     if (!media || !['direct', 'hls'].includes(data.t))
-      throw fail('Provider returned no native media', 'stream_unavailable');
+      throw fail('Provider returned no native media', 'source_unavailable');
     const variants =
       data.t === 'hls'
         ? hlsVariants(text(await request(media, { responseType: 'text', headers })), media, headers)
         : [{ quality: 'auto', url: media, mimeType: 'video/mp4', headers, isPreferred: true }];
-    if (!variants.length) throw fail('Provider HLS is unavailable', 'stream_unavailable');
+    if (!variants.length) throw fail('Provider HLS is unavailable', 'source_unavailable');
     return {
       variants,
       subtitleTracks: dedupe(
@@ -167,4 +176,58 @@ export function createBabaStream(context) {
       );
     return pending.get(url);
   };
+}
+
+// The nested player publishes its own episode ID and an HLS master with
+// separate audio renditions. Keep that master intact for native track selection.
+async function nestedStream(request, frame, parent, lang) {
+  const origin = 'https://huggy.babastream.top';
+  if (!frame || new URL(frame).origin !== origin)
+    throw fail('Unknown nested player', 'source_unavailable');
+  const page = text(await request(frame, { responseType: 'text', headers: { Referer: parent } }));
+  const config = jsonObjectAfter(page, 'var CFG =');
+  if (!Number.isSafeInteger(config?.id) || config.id <= 0 || config.error)
+    throw fail('Episode unavailable', 'source_unavailable');
+  const headers = { Referer: frame, Origin: origin };
+  const endpoint = origin + '/api/episodes/' + config.id;
+  let status = await request(endpoint + '/prepare', { method: 'POST', headers });
+  // The sandbox has no timers. Bound status requests and allow a later retry.
+  for (let i = 0; i < 5 && status?.state && !['ready', 'error'].includes(status.state); i++) {
+    status = await request(endpoint + '/status', { headers });
+  }
+  const meta = status?.meta;
+  if (status?.state !== 'ready' || !meta?.master)
+    throw fail('Episode is not ready', 'source_unavailable');
+  if (
+    lang === 'dub' &&
+    array(meta.audio).length &&
+    !meta.audio.some((a) => /^(en|eng)$/i.test(a.lang))
+  )
+    throw fail('English audio unavailable', 'source_unavailable');
+  const local = (value) => {
+    const url = https(text(value), frame);
+    return url && new URL(url).origin === origin ? url : null;
+  };
+  const master = local(meta.master);
+  if (!master) throw fail('Unexpected playlist origin', 'permission_denied');
+  const variants = hlsVariants(
+    text(await request(master, { responseType: 'text', headers })),
+    master,
+    headers,
+  );
+  if (!variants.length) throw fail('No HLS playlist', 'source_unavailable');
+  const subtitleTracks = array(meta.subtitles)
+    .map((track) => ({ track, url: local(track.url) }))
+    .filter(({ url }) => url)
+    .map(({ track, url }) => ({
+      id: url,
+      url,
+      label: text(track.label),
+      language: text(track.lang),
+      headers,
+      isDefault: track.default === true && !track.forced,
+      ...(track.codec === 'ass' ? { mimeType: 'text/x-ssa' } : {}),
+    }));
+  // fMP4 init and media fragments use unrelated suffixes and MIME types.
+  return { variants: variants.map((v) => ({ ...v, requiresHlsProxy: true })), subtitleTracks };
 }

@@ -8,6 +8,7 @@ import {
   queryUrl,
   jsonObjectAfter,
 } from '../sdk/video.mjs';
+import { literalProperty } from '../sdk/literal.mjs';
 import { createKodik, isKodik } from '../resolvers/kodik.mjs';
 const normalize = (path, base) => {
   try {
@@ -17,6 +18,55 @@ const normalize = (path, base) => {
   }
 };
 const year = (value) => Number(/(?:19|20)\d{2}/.exec(text(value))?.[0]) || null;
+const hencdnStorage = /^(?:[a-z\d][a-z\d-]*\.)*storage-hencdn\.com$/i;
+
+async function hencdnMirror(context, html, variants, headers) {
+  const hls = variants.filter((variant) => variant.mimeType === 'application/vnd.apple.mpegurl');
+  const sample = hls.find((variant) => variant.isPreferred) ?? hls[0];
+  if (!sample) return null;
+  const original = new URL(sample.url);
+  if (!hencdnStorage.test(original.hostname)) return null;
+  const domains = object(object(literalProperty(html, 'ServerSwitcherButton')).domains);
+  const hosts = [
+    ...new Set([
+      original.hostname,
+      ...Object.values(domains)
+        .map(text)
+        .filter((host) => hencdnStorage.test(host)),
+    ]),
+  ].slice(0, 4);
+  if (hosts.length < 2) return null;
+  const reachable = await Promise.all(
+    hosts.map(async (host) => {
+      const uri = new URL(sample.url);
+      uri.hostname = host;
+      try {
+        const response = await context.http.request({
+          method: 'GET',
+          url: uri.href,
+          responseType: 'text',
+          userAgentProfile: 'browser',
+          headers,
+          timeoutMs: 4000,
+        });
+        return text(response.body).startsWith('#EXTM3U') ? host : '';
+      } catch (error) {
+        if (
+          ['cancelled', 'permission_denied', 'auth_session_changed', 'resource_limit'].includes(
+            error?.code,
+          )
+        )
+          throw error;
+        return '';
+      }
+    }),
+  );
+  const selected = reachable.find(Boolean);
+  return selected && selected !== original.hostname
+    ? { from: original.hostname, to: selected }
+    : null;
+}
+
 const picture = {
   full: { selector: 'a.highslide, a[data-fancybox]', attr: 'href' },
   lazy: { selector: 'img', attr: 'data-src' },
@@ -87,7 +137,7 @@ export default function createSource(context) {
     const config = await context.settings.network();
     return (config.baseUrl || context.baseUrl).replace(/\/+$/, '');
   };
-  async function request(path, { body, base } = {}) {
+  async function request(path, { body, base, referer } = {}) {
     base ??= await origin();
     const response = await context.http.request({
       method: body == null ? 'GET' : 'POST',
@@ -97,7 +147,7 @@ export default function createSource(context) {
       headers: {
         Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
         'Accept-Language': 'ru-RU,ru;q=0.9,en-US;q=0.8,en;q=0.7',
-        Referer: `${base}/`,
+        Referer: referer ?? `${base}/`,
         Origin: new URL(base).origin,
         ...(body == null ? {} : { 'Content-Type': 'application/x-www-form-urlencoded' }),
       },
@@ -401,13 +451,16 @@ export default function createSource(context) {
       throw fail('Invalid wrapper target', 'permission_denied');
     const html = await request(page.href),
       src = await project(html, { selector: 'iframe', attr: 'src' });
-    if (!src) throw fail('Player provider is missing', 'stream_unavailable');
+    if (!src) throw fail('Player provider is missing', 'source_unavailable');
     const embedded = new URL(src, html.url).href;
     if (isKodik(embedded)) return kodik(embedded);
     const provider = new URL(embedded);
     if (provider.hostname !== 'hencdn.top' && !provider.hostname.endsWith('.hencdn.top'))
-      throw fail('Unsupported provider', 'stream_unavailable');
-    const providerHtml = await request(embedded, { base: provider.origin });
+      throw fail('Unsupported provider', 'source_unavailable');
+    const providerHtml = await request(embedded, {
+      base: provider.origin,
+      referer: new URL(html.url).origin + '/',
+    });
     const rows = await project(providerHtml, {
       selector: 'source[src]',
       all: true,
@@ -418,20 +471,40 @@ export default function createSource(context) {
         selected: { attr: 'selected' },
       },
     });
-    const headers = { Referer: embedded, Origin: provider.origin };
-    const variants = array(rows).map((row) => ({
-      quality: first(row.quality, 'auto'),
-      url: new URL(row.src, provider).href,
-      mimeType: first(
-        row.mime,
-        new URL(row.src, provider).pathname.endsWith('.m3u8')
+    const player = new URL(providerHtml.url);
+    const headers = { Referer: player.origin + '/', Origin: player.origin };
+    let variants = [];
+    for (const row of array(rows)) {
+      if (!text(row.src)) continue;
+      let uri;
+      try {
+        uri = new URL(row.src, player);
+      } catch {
+        continue;
+      }
+      if (uri.protocol !== 'https:' || uri.username || uri.password) continue;
+      const path = uri.pathname.toLowerCase();
+      variants.push({
+        quality: first(row.quality, 'auto'),
+        url: uri.href,
+        mimeType: path.endsWith('.m3u8')
           ? 'application/vnd.apple.mpegurl'
-          : 'video/mp4',
-      ),
-      headers,
-      isPreferred: row.selected === 'true',
-    }));
-    if (!variants.length) throw fail('Provider returned no native streams', 'stream_unavailable');
+          : first(row.mime, 'video/mp4'),
+        headers,
+        isPreferred: row.selected === 'true',
+        refreshBeforePlay: uri.searchParams.has('token'),
+      });
+    }
+    if (!variants.length) throw fail('Provider returned no native streams', 'source_unavailable');
+    const mirror = await hencdnMirror(context, providerHtml.body, variants, headers);
+    if (mirror) {
+      variants = variants.map((variant) => {
+        const uri = new URL(variant.url);
+        if (uri.hostname !== mirror.from) return variant;
+        uri.hostname = mirror.to;
+        return { ...variant, url: uri.href };
+      });
+    }
     let tracks = [];
     const raw = /\bsubtitles\s*:\s*(\[[\s\S]*?\])\s*,\s*(?:fonts|workerUrl)\s*:/i.exec(
       providerHtml.body,
@@ -448,8 +521,9 @@ export default function createSource(context) {
           .map((track) => {
             const file = first(track.src, track.url);
             if (!file) return null;
-            const uri = new URL(file, provider),
-              format = first(track.format, uri.pathname.split('.').at(-1)).toLowerCase();
+            const uri = new URL(file, player);
+            if (mirror && uri.hostname === mirror.from) uri.hostname = mirror.to;
+            const format = first(track.format, uri.pathname.split('.').at(-1)).toLowerCase();
             return {
               id: uri.href,
               label: first(track.label, track.language, 'Subtitles'),

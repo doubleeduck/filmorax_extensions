@@ -56,7 +56,7 @@ const select = (id, title, values, defaults = [], search = false) => ({
   isAvailableWithSearchTerm: search,
   options: values.map(([value, label]) => ({ value, label })),
 });
-const filters = () => [
+export const filters = () => [
   select(
     'section',
     'source_filter.section',
@@ -228,7 +228,7 @@ const names = (rows) => [
       .filter(Boolean),
   ),
 ];
-function mapItem(data, type, routes, details = false, externalIds = false) {
+export function mapItem(data, type, routes, details = false, externalIds = false) {
   const id = Number(data.id);
   if (!Number.isSafeInteger(id) || id < 0 || !['movie', 'tv'].includes(type)) return null;
   const tv = type === 'tv',
@@ -358,7 +358,7 @@ function mapItem(data, type, routes, details = false, externalIds = false) {
       : [],
   };
 }
-function catalogueRequest(filters, type) {
+function catalogueRequest(filters, type, period) {
   const genre = text(filters.genre?.[0]),
     year = text(filters.year?.[0]),
     studio = text(filters.studio?.[0]),
@@ -405,12 +405,15 @@ function catalogueRequest(filters, type) {
           ? type === 'tv'
             ? '/3/tv/on_the_air'
             : '/3/movie/now_playing'
-          : `/3/trending/${type}/week`,
+          : `/3/trending/${type}/${period}`,
     params: {},
   };
 }
 
-export default function createSource(context) {
+export default function createSource(
+  context,
+  { mapDetail = (item) => item, trendingPeriod = 'week' } = {},
+) {
   // Completed responses only: concurrent calls retain independent cancellation.
   const filmographies = new Map(),
     companies = new Map();
@@ -601,7 +604,7 @@ export default function createSource(context) {
           ]
         : await Promise.all(
             ['movie', 'tv'].map(async (kind) => {
-              const request = catalogueRequest(selectedFilters, kind);
+              const request = catalogueRequest(selectedFilters, kind, trendingPeriod);
               const response = await get(
                 request.path,
                 { ...request.params, page: currentPage },
@@ -634,7 +637,7 @@ export default function createSource(context) {
     }
     const request = term
       ? { path: `/3/search/${type}`, params: { query: term, include_adult: false } }
-      : catalogueRequest(selectedFilters, type);
+      : catalogueRequest(selectedFilters, type, trendingPeriod);
     const data = await get(request.path, { ...request.params, page: currentPage }, routes);
     const actualPage = Number(data.page) || currentPage,
       total = Number(data.total_pages) || actualPage;
@@ -649,20 +652,15 @@ export default function createSource(context) {
     const match = /^(?:tmdb-)?(movie|tv)-(\d+)$/.exec(itemId);
     if (!match) return null;
     const routes = await configuration();
-    return mapItem(
-      await get(
-        `/3/${match[1]}/${match[2]}`,
-        {
-          append_to_response: `${match[1] === 'tv' ? 'aggregate_credits,' : ''}credits,recommendations,similar,external_ids,videos`,
-          include_image_language: 'ru,en,null',
-        },
-        routes,
-      ),
-      match[1],
+    const data = await get(
+      `/3/${match[1]}/${match[2]}`,
+      {
+        append_to_response: `${match[1] === 'tv' ? 'aggregate_credits,' : ''}credits,recommendations,similar,external_ids,videos`,
+        include_image_language: 'ru,en,null',
+      },
       routes,
-      true,
-      context.supportsExternalMediaIds,
     );
+    return mapDetail(mapItem(data, match[1], routes, true, context.supportsExternalMediaIds), data);
   }
   return {
     getFilters: filters,

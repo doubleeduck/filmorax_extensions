@@ -253,7 +253,7 @@ export function createPlayer(context) {
       const rows = cinemarMedia(await embedHtml(embed, uri.searchParams.get('referer')), embed),
         id = text(uri.searchParams.get('media_id')),
         row = id ? rows.find((v) => v.id === id) : rows[0];
-      if (!row) throw fail('HDRezka embed has no supported native file', 'stream_unavailable');
+      if (!row) throw fail('HDRezka embed has no supported native file', 'source_unavailable');
       const headers = { Referer: embed.href, Origin: embed.origin };
       let mediaUrl = row.url;
       if (row.data) {
@@ -270,17 +270,17 @@ export function createPlayer(context) {
           ).body,
         );
         if (response.success === false)
-          throw fail('Cinemar rejected this media', 'stream_unavailable');
+          throw fail('Cinemar rejected this media', 'source_unavailable');
         mediaUrl = text((response.data ?? response).file);
       }
       let media;
       try {
         media = new URL(mediaUrl, embed);
       } catch {
-        throw fail('Invalid Cinemar media', 'stream_unavailable');
+        throw fail('Invalid Cinemar media', 'source_unavailable');
       }
       if (!mediaUrl || media.protocol !== 'https:' || !mediaMime(media.href))
-        throw fail('Cinemar has no supported native media', 'stream_unavailable');
+        throw fail('Cinemar has no supported native media', 'source_unavailable');
       let variants = [
         {
           url: media.href,
@@ -348,17 +348,17 @@ export function createPlayer(context) {
             'X-Requested-With': 'XMLHttpRequest',
             Accept: 'application/json',
             Referer: referer,
-            Origin: base,
+            Origin: new URL(base).origin,
           },
           body: new URLSearchParams(payload).toString(),
         })
       ).body,
     );
     if (data.success === false)
-      throw fail(first(data.message, 'HDRezka stream is unavailable'), 'stream_unavailable');
+      throw fail(first(data.message, 'HDRezka stream is unavailable'), 'source_unavailable');
     const variants = playlistVariants(data.url, { Referer: referer, Origin: base });
     if (!variants.length)
-      throw fail('HDRezka response has no playable files', 'stream_unavailable');
+      throw fail('HDRezka response has no playable files', 'source_unavailable');
     return { variants };
   }
   return { groups, resolve };

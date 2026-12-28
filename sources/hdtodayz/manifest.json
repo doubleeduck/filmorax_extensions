@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "sourceApiVersion": 1,
+  "minRuntimeAbi": 1,
+  "id": "filmorax.source.hdtodayz",
+  "name": "HDTodayz",
+  "description": "HDTodayz · Movies & TV",
+  "version": "1.0.0",
+  "minAppVersion": "1.0.0",
+  "publisherKeyId": "filmorax.sources",
+  "entrypoint": "src/index.mjs",
+  "permissions": ["http", "settings", "html"],
+  "sources": [
+    {
+      "id": "hdtodayz",
+      "name": "HDTodayz",
+      "description": "HDTodayz · Movies & TV",
+      "language": "english",
+      "category": "movies",
+      "isNsfw": false,
+      "baseUrl": "https://hdtodayz.org",
+      "supportsTorrentSearch": true,
+      "capabilities": [
+        "catalog",
+        "search",
+        "filters",
+        "metadata",
+        "recommendations",
+        "mirrors",
+        "playbackGroups",
+        "streams",
+        "headers"
+      ],
+      "parameters": {},
+      "network": {
+        "origins": [
+          "https://hdtodayz.org",
+          "https://vidsrc.sh",
+          "https://vixsrc.to",
+          "https://vidcore.net",
+          "https://vidcore.to",
+          "https://vidlink.pro",
+          "https://moviesapi.to"
+        ],
+        "imageOrigins": ["https://hdtodayz.org", "https://image.tmdb.org"],
+        "streamOrigins": [
+          "https://hdtodayz.org",
+          "https://vidsrc.sh",
+          "https://vixsrc.to",
+          "https://vidcore.net",
+          "https://vidcore.to",
+          "https://vidlink.pro",
+          "https://moviesapi.to"
+        ],
+        "userAgentProfile": "browser",
+        "methods": ["GET"],
+        "maxConcurrentRequests": 4,
+        "allowUserBaseUrl": true,
+        "userBaseUrlUses": ["http", "image"],
+        "allowSubdomains": true
+      },
+      "presentation": {
+        "icon": "assets/icon.png",
+        "directPlayback": false,
+        "artworkLayout": "portrait",
+        "imageHeaders": {
+          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+          "Accept": "image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8",
+          "Accept-Language": "en-US,en;q=0.9,ru;q=0.7"
+        }
+      }
+    }
+  ],
+  "resolvers": [
+    {
+      "id": "hdtodayz.streams",
+      "sourceId": "hdtodayz",
+      "schemes": ["hdtodayz"],
+      "origins": []
+    }
+  ],
+  "contributions": {
+    "hostFeatures": []
+  },
+  "files": {}
+}

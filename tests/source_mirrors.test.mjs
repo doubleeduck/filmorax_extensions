@@ -36,43 +36,22 @@ for (const name of await readdir(new URL('../sources/', import.meta.url))) {
     assert.ok(requests.length > 0);
     const first = requests[0],
       url = new URL(first.url);
-    if (name === 'flixbaba') {
-      assert.equal(url.origin, new URL(definition.parameters.apiOrigin).origin);
-      assert.equal(first.headers.Origin, new URL(mirror).origin);
+
+    if (name === 'cinejoy') {
+      // The configured site mirror owns title and watch pages only.
+      assert.equal(url.origin, definition.parameters.apiOrigin);
+      assert.ok(url.pathname.startsWith('/3/'));
     } else {
       assert.equal(url.origin, new URL(mirror).origin);
       assert.ok(url.pathname.startsWith('/prefix/'), url.href);
     }
+
     const grant = definition.network;
     assert.equal(grant.allowUserBaseUrl, true);
     if (definition.capabilities.includes('auth'))
       assert.ok(grant.userBaseUrlUses.includes('httpAndAuth'));
   });
 }
-
-test('FlixBaba separates the API mirror from its site mirror', async () => {
-  const { default: createSource } = await import('../sources/flixbaba/src/index.mjs');
-  let request;
-  const source = createSource({
-    baseUrl: 'https://site.example.org',
-    parameters: { apiOrigin: 'https://api.example.org', apiKey: 'fixture' },
-    settings: {
-      network: async () => ({
-        baseUrl: mirror,
-        options: { 'flixbaba.api_url': 'http://api-mirror.example.org/api' },
-      }),
-    },
-    http: {
-      request: async (input) => {
-        request = input;
-        return { body: {} };
-      },
-    },
-  });
-  await source.getPopular({ page: 1 });
-  assert.ok(request.url.startsWith('http://api-mirror.example.org/api/3/'));
-  assert.equal(request.headers.Origin, new URL(mirror).origin);
-});
 
 for (const name of ['kinogo', 'hdrezka', 'twodhive', 'anitokyo']) {
   test(`${name} resolves catalogue images against the final redirected page`, async () => {
@@ -120,6 +99,52 @@ for (const name of ['kinogo', 'hdrezka', 'twodhive', 'anitokyo']) {
       assert.equal(new URL(result.items[0].webUrl).origin, new URL(finalUrl).origin);
   });
 }
+
+test('Anitokyo switches a failed HLS server to a mirror published by the player', async () => {
+  const { default: createSource } = await import('../engines/anitokyo.mjs');
+  const wrapper = 'https://anitokyo.tv/video.php?id=42';
+  const embed = 'https://hencdn.top/video/42';
+  const playlist = 'https://node.storage-hencdn.com/fixture/index.m3u8?token=fixture';
+  const alternate = 'https://other.storage-hencdn.com/fixture/index.m3u8?token=fixture';
+  const playerHtml = `videojs({
+    ServerSwitcherButton: {domains:{backup:"other.storage-hencdn.com", outside:"unrelated.example"}},
+    subtitles: [{"src":"https://node.storage-hencdn.com/fixture/ru.ass","format":"ass"}],
+    fonts: []
+  })`;
+  const calls = [];
+  const source = createSource({
+    sourceId: 'anitokyo_nsfw',
+    baseUrl: 'https://anitokyo.tv',
+    parameters: { isNsfw: 'true' },
+    settings: { network: async () => ({}) },
+    http: {
+      request: async (request) => {
+        calls.push(request);
+        if (request.url === playlist) throw Object.assign(Error('Timeout'), { code: 'timeout' });
+        if (request.url === alternate) return { url: request.url, body: '#EXTM3U\n' };
+        assert.ok([wrapper, embed].includes(request.url));
+        return { url: request.url, body: request.url === wrapper ? 'wrapper' : playerHtml };
+      },
+    },
+    html: {
+      extract: async (body) =>
+        body === 'wrapper'
+          ? embed
+          : [{ src: '' }, { src: playlist, quality: '720', mime: 'application/x-mpegURL' }],
+    },
+  });
+  const url = new URL('anitokyo://player');
+  url.searchParams.set('url', wrapper);
+  const { variants, subtitleTracks } = await source.resolveStream({ url: url.href });
+  assert.equal(calls[1].headers.Referer, 'https://anitokyo.tv/');
+  assert.equal(variants.length, 1);
+  assert.equal(variants[0].url, alternate);
+  assert.equal(variants[0].headers.Referer, 'https://hencdn.top/');
+  assert.equal(variants[0].mimeType, 'application/vnd.apple.mpegurl');
+  assert.equal(variants[0].refreshBeforePlay, true);
+  assert.equal(subtitleTracks[0].url, 'https://other.storage-hencdn.com/fixture/ru.ass');
+  assert.equal(calls.length, 4);
+});
 
 test('the shared site engine retains episode parsing after a redirected details response', async () => {
   const { default: createSource } = await import('../engines/anitokyo.mjs');

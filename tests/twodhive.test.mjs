@@ -76,7 +76,7 @@ function decrypt({ key: encoded, envelope }) {
   cipher.setAuthTag(raw.subarray(-16));
   return Buffer.concat([cipher.update(raw.subarray(12, -16)), cipher.final()]).toString('utf8');
 }
-function provider({ badCap = false } = {}) {
+function provider({ badCap = false, media } = {}) {
   let verified = false,
     challenges = 0,
     resolves = 0;
@@ -117,11 +117,11 @@ function provider({ badCap = false } = {}) {
               key: pk,
               plaintext: JSON.stringify(
                 verified
-                  ? {
+                  ? (media ?? {
                       t: 'hls',
                       u: 'https://babastream.top/stream.m3u8',
                       tracks: [{ file: '/en.vtt', label: 'English' }],
-                    }
+                    })
                   : { t: 'error', m: 'verify' },
               ),
             }),
@@ -213,4 +213,63 @@ test('BabaStream rejects a replaced verification authority without contacting it
     createBabaStream(context)({ url: 'twodhive://episode/42/1?lang=sub' }),
     (error) => error.code === 'permission_denied',
   );
+});
+
+test('BabaStream resolves Huggy preparation, audio master and ASS subtitles', async () => {
+  const origin = 'https://huggy.babastream.top';
+  const { context } = provider({ media: { t: 'iframe', u: origin + '/embed/212888' } });
+  const previous = context.http.request;
+  const calls = [];
+  context.http.request = async (input) => {
+    const url = new URL(input.url);
+    if (url.origin !== origin) return previous(input);
+    calls.push([input.method, url.pathname]);
+    switch (url.pathname) {
+      case '/embed/212888':
+        return { body: '<script>var CFG = {"id":2450,"error":null};</script>' };
+      case '/api/episodes/2450/prepare':
+        return { body: { state: 'preparing' } };
+      case '/api/episodes/2450/status':
+        return {
+          body: {
+            state: 'ready',
+            meta: {
+              master: '/media/master.m3u8',
+              audio: [{ lang: 'eng' }],
+              subtitles: [
+                { lang: 'eng', codec: 'ass', url: '/subs/en.ass', default: true },
+                { url: 'https://other.invalid/bad.vtt' },
+              ],
+            },
+          },
+        };
+      case '/media/master.m3u8':
+        return {
+          body: '#EXTM3U\n#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="aud",URI="a/index.m3u8"\n#EXT-X-STREAM-INF:BANDWIDTH=200,AUDIO="aud"\nv/index.m3u8',
+        };
+      default:
+        throw Error(url.pathname);
+    }
+  };
+  const stream = await createBabaStream(context)({ url: 'twodhive://episode/42/1?lang=dub' });
+  assert.deepEqual(calls[1], ['POST', '/api/episodes/2450/prepare']);
+  assert.deepEqual(
+    stream.variants.map((v) => v.url),
+    [origin + '/media/master.m3u8'],
+  );
+  assert.equal(stream.variants[0].requiresHlsProxy, true);
+  assert.equal(stream.variants[0].headers.Referer, origin + '/embed/212888');
+  assert.deepEqual(
+    stream.subtitleTracks.map((t) => t.url),
+    [origin + '/subs/en.ass'],
+  );
+  assert.equal(stream.subtitleTracks[0].isDefault, true);
+});
+test('BabaStream refuses unrelated iframe destinations', async () => {
+  const { context } = provider({
+    media: { t: 'iframe', u: 'https://huggy.babastream.top.invalid/frame' },
+  });
+  await assert.rejects(createBabaStream(context)({ url: 'twodhive://episode/42/1?lang=sub' }), {
+    code: 'source_unavailable',
+  });
 });

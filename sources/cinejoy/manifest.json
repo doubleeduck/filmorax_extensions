@@ -1,0 +1,76 @@
+{
+  "schemaVersion": 1,
+  "sourceApiVersion": 1,
+  "minRuntimeAbi": 1,
+  "id": "filmorax.source.cinejoy",
+  "name": "CineJoy",
+  "description": "CineJoy · Movies & TV",
+  "version": "1.0.0",
+  "minAppVersion": "1.0.0",
+  "publisherKeyId": "filmorax.sources",
+  "entrypoint": "src/index.mjs",
+  "permissions": ["http", "settings", "html"],
+  "sources": [
+    {
+      "id": "cinejoy",
+      "name": "CineJoy",
+      "description": "CineJoy · Movies & TV",
+      "language": "english",
+      "category": "movies",
+      "isNsfw": false,
+      "baseUrl": "https://cinejoy.pk",
+      "supportsTorrentSearch": true,
+      "capabilities": [
+        "catalog",
+        "search",
+        "filters",
+        "metadata",
+        "recommendations",
+        "mirrors",
+        "playbackGroups",
+        "streams",
+        "headers"
+      ],
+      "parameters": {
+        "apiOrigin": "https://api.themoviedb.org",
+        "imageOrigin": "https://image.tmdb.org",
+        "defaultApiKey": "4ef0d7355d9ffb5151e987764708ce96",
+        "language": "en-US",
+        "region": "US"
+      },
+      "network": {
+        "origins": ["https://cinejoy.pk", "https://api.themoviedb.org"],
+        "imageOrigins": ["https://cinejoy.pk", "https://image.tmdb.org"],
+        "streamOrigins": ["https://cinejoy.pk"],
+        "userAgentProfile": "browser",
+        "methods": ["GET"],
+        "maxConcurrentRequests": 4,
+        "allowUserBaseUrl": true,
+        "userBaseUrlUses": ["http", "image"],
+        "allowSubdomains": true
+      },
+      "presentation": {
+        "icon": "assets/icon.png",
+        "directPlayback": false,
+        "artworkLayout": "portrait",
+        "imageHeaders": {
+          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+          "Accept": "image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8",
+          "Accept-Language": "en-US,en;q=0.9,ru;q=0.7"
+        }
+      }
+    }
+  ],
+  "resolvers": [
+    {
+      "id": "cinejoy.streams",
+      "sourceId": "cinejoy",
+      "schemes": ["cinejoy"],
+      "origins": []
+    }
+  ],
+  "contributions": {
+    "hostFeatures": []
+  },
+  "files": {}
+}

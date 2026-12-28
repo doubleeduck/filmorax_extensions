@@ -155,7 +155,7 @@ test('current Cinemar data envelopes select exact media and load via its officia
   assert.equal(apiCall.headers.Referer, 'https://cinemar.cc/embed/42');
   await assert.rejects(
     player.resolve({ url: lazy + '&media_id=missing' }),
-    (e) => e.code === 'stream_unavailable',
+    (e) => e.code === 'source_unavailable',
   );
 });
 
@@ -192,4 +192,41 @@ test('Cinemar discovers real HLS qualities and retains native fallback on discov
       );
     }
   }
+});
+
+test('HDRezka retries the empty official title page and retains the working episode origin', async () => {
+  const calls = [];
+  const source = createSource({
+    baseUrl: 'https://hdrezka.film',
+    settings: { network: async () => ({}) },
+    http: {
+      request: async ({ url }) => {
+        calls.push(url);
+        return {
+          url,
+          body: url.includes('.film/')
+            ? '<div class="player-empty"></div>'
+            : "initCDNSeriesEvents ('116426', '23')",
+        };
+      },
+    },
+    html: {
+      extract: async (html) => ({
+        title: 'Fixture',
+        episodes: html.includes('initCDN')
+          ? [{ episode: '2', season: '1', title: 'Episode 2' }]
+          : [],
+      }),
+    },
+  });
+  const detail = await source.loadDetails({
+    itemId: 'hdrezka-serialy%2F116426-serial-garri-potter-i-filosofskiy-kamen',
+  });
+  assert.equal(calls[1], calls[0].replace('.film/', '.inc/'));
+  const uri = new URL(detail.playbackGroups[0].episodes[0].url);
+  assert.equal(uri.searchParams.get('base'), 'https://hdrezka.inc');
+  assert.equal(uri.searchParams.get('referer'), calls[1]);
+  assert.equal(uri.searchParams.get('action'), 'get_stream');
+  assert.equal(uri.searchParams.get('translator_id'), '23');
+  assert.equal(uri.searchParams.get('episode'), '2');
 });

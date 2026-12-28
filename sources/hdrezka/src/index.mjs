@@ -113,20 +113,50 @@ export default function createSource(context) {
         ...(body ? { body: new URLSearchParams(body).toString() } : {}),
       });
       const html = text(response.body);
-      if (/<title>\s*(?:Checking your browser|Just a moment|Проверяем, что вы не бот)/i.test(html))
+      if (
+        /<title>\s*(?:Checking your browser|Just a moment|Один момент|Проверяем, что вы не бот)/i.test(
+          html,
+        )
+      )
         throw fail('HDRezka returned a browser verification page', 'challenge_required');
       return { base: response.url || url.href, html };
     }
     const base = await origin();
     try {
-      return await request(base, referer);
+      const result = await request(base, referer);
+      if (
+        !body &&
+        path.endsWith('.html') &&
+        /^https:\/\/hdrezka\.(film|inc)$/.test(base) &&
+        /class=["'][^"']*\bplayer-empty\b/i.test(result.html)
+      ) {
+        const other = base.endsWith('.film') ? 'https://hdrezka.inc' : 'https://hdrezka.film';
+        try {
+          const alternate = await request(other, referer?.replace(base, other));
+          if (
+            /initCDN(?:Series|Movies)Events\s*\(|b-simple_episode__item|<(?:iframe|li)\b[^>]*\b(?:data-)?src=/i.test(
+              alternate.html,
+            ) &&
+            !/class=["'][^"']*\bplayer-empty\b/i.test(alternate.html)
+          )
+            return alternate;
+        } catch (error) {
+          if (critical(error)) throw error;
+          if (other.endsWith('.inc') && error?.code === 'challenge_required')
+            return { ...result, loginRequired: true };
+        }
+      }
+      return result;
     } catch (error) {
       if (
         base === 'https://hdrezka.inc' &&
         base !== context.baseUrl &&
         ['challenge_required', 'network', 'timeout'].includes(error?.code)
       )
-        return request(context.baseUrl);
+        return {
+          ...(await request(context.baseUrl)),
+          loginRequired: error.code === 'challenge_required',
+        };
       throw error;
     }
   }
@@ -199,7 +229,7 @@ export default function createSource(context) {
     );
     if (!path) return null;
     const configuredBase = await origin(),
-      { html, base } = await get('/' + path + '.html', {
+      { html, base, loginRequired } = await get('/' + path + '.html', {
         referer: `${configuredBase}/${section(path.split('/')[0])}/`,
       }),
       referer = base,
@@ -359,7 +389,7 @@ export default function createSource(context) {
         ].filter(Boolean),
         (v) => v,
       ).slice(0, 10),
-      ids = /initCDN(?:Series|Movies)Events\(\s*(\d+)\s*,\s*(\d+)/i.exec(html),
+      ids = /initCDN(?:Series|Movies)Events\s*\(\s*['"]?(\d+)['"]?\s*,\s*['"]?(\d+)/i.exec(html),
       contentId = ids?.[1] ?? '',
       translationId = ids?.[2] ?? '',
       groups = [];
@@ -456,7 +486,13 @@ export default function createSource(context) {
       ...hydrated.filter((v) => !v.unresolved).flatMap((v) => v.groups),
       ...hydrated.filter((v) => v.unresolved).flatMap((v) => v.groups),
     );
-    if (
+    if (!groups.length && loginRequired)
+      metadata.unshift({
+        kind: 'status',
+        labelKey: 'media.metadata.status',
+        value: 'Для проверки на hdrezka.inc откройте «Войти» в настройках источника',
+      });
+    else if (
       !groups.length &&
       /недоступно в вашей стране|недоступен в вашем регионе/i.test(text(data.playbackNotice))
     )

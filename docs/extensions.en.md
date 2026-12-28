@@ -503,13 +503,14 @@ explicitly, including scheme and port, without paths or `*`:
 | Field | Purpose |
 | --- | --- |
 | `origins` | API, HTML, and parser requests |
-| `imageOrigins` | Posters and backdrops |
+| `imageOrigins` | Known artwork origins for HEAD requests, header lookup and explicitly approved local addresses |
 | `streamOrigins` | Video and subtitles |
 | `webOrigins` | Public title links; does not grant API access |
 | `authOrigins` | Exact session recipients; redirects do not expand them |
 | `browserMediaOrigins` | Explicit browser MP4 delivery to the native player (Windows, Android phones/TV) |
 
 Signed extensions may explicitly declare HTTP. Do not disable TLS validation.
+In the updated FilmoraX host, posters, backdrops and cast images can load from any public HTTP(S) host. Rendering artwork no longer requires listing each CDN in `imageOrigins`. Older app versions use the declared artwork origins.
 The application follows redirects, including a new public domain, within the
 current source and its active session. Changing the base resets these temporary
 permissions. Cookies and `Authorization` are not forwarded to unrelated domains.

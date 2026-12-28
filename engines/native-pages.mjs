@@ -1,0 +1,155 @@
+import { array, text, fail, dedupe, hlsVariants } from '../sdk/video.mjs';
+
+export async function siteBase(context) {
+  return ((await context.settings.network()).baseUrl || context.baseUrl).replace(/\/+$/, '');
+}
+
+export function seasons(rows) {
+  const episodes = [];
+  for (const row of array(rows)) {
+    const season = Number(row.season_number ?? row.seasonNumber);
+    const count = Number(row.available_episodes ?? row.episode_count ?? row.numberOfEpisodes);
+    if (
+      !Number.isSafeInteger(season) ||
+      season < 1 ||
+      !Number.isSafeInteger(count) ||
+      count <= 0 ||
+      count > 5000
+    )
+      continue;
+    for (let i = 1; i <= count; i++) {
+      episodes.push([season, i]);
+      if (episodes.length === 5000) return episodes;
+    }
+  }
+  return episodes;
+}
+
+// A page may expose several servers. Only publish groups for a confirmed media
+// file or playlist. Re-read the selected episode page when playback starts.
+export function nativePages(context, providers) {
+  const scheme = context.sourceId;
+  async function probe(provider, key, season, episode) {
+    const base = await siteBase(context);
+    const page = provider.page(base, key, season, episode);
+    if (!page) return [];
+    const result = await context.http.request({
+      method: 'GET',
+      url: page,
+      responseType: 'text',
+      timeoutMs: 4000,
+      headers: { Referer: base + '/' },
+    });
+    const finalUrl = result.url || page,
+      html = text(result.body);
+    const headers = { Referer: finalUrl, Origin: new URL(finalUrl).origin };
+    if (html.startsWith('#EXTM3U')) return hlsVariants(html, finalUrl, headers);
+    const candidates = [];
+    for (const m of html.matchAll(/<(?:video|source)\b[^>]*?\ssrc\s*=\s*["']([^"']+)["']/gi))
+      candidates.push(m[1].replace(/&amp;/g, '&'));
+    for (const m of html.matchAll(/["'](?:file|hls|streamUrl|contentUrl)["']\s*:\s*"([^"]+)"/g))
+      candidates.push(m[1].replace(/\\\//g, '/'));
+    const variants = [];
+    for (const value of [...new Set(candidates)].slice(0, 8)) {
+      let url;
+      try {
+        url = new URL(value, finalUrl);
+      } catch {
+        continue;
+      }
+      if (url.protocol !== 'https:' || url.password || url.username) continue;
+      if (
+        ![
+          new URL(page).origin,
+          new URL(finalUrl).origin,
+          ...(provider.mediaOrigins || []),
+        ].includes(url.origin)
+      )
+        continue;
+      if (/\.mp4$/i.test(url.pathname))
+        variants.push({ quality: 'auto', url: url.href, mimeType: 'video/mp4', headers });
+      if (/\.m3u8$/i.test(url.pathname)) {
+        const master = await context.http.request({
+          method: 'GET',
+          url: url.href,
+          responseType: 'text',
+          headers,
+          timeoutMs: 4000,
+        });
+        variants.push(...hlsVariants(text(master.body), master.url || url.href, headers));
+      }
+    }
+    return dedupe(variants, (v) => v.url);
+  }
+  async function groups(key, episodes = [[0, 1]]) {
+    if (!episodes.length || !key) return [];
+    const results = await Promise.all(
+      providers.map(async (provider) => {
+        try {
+          if (!(await probe(provider, key, ...episodes[0])).length) return null;
+        } catch (error) {
+          if (['cancelled', 'resource_limit', 'auth_session_changed'].includes(error?.code))
+            throw error;
+          return null;
+        }
+        const id = scheme + '-' + provider.id;
+        return {
+          id,
+          title: provider.name,
+          playerId: id,
+          playerLabel: provider.name,
+          episodes: episodes.map(([season, number]) => ({
+            id: id + '-' + season + '-' + number,
+            season: season ? String(season) : '',
+            number: String(number),
+            title: season ? 'episodes.fallback ' + number : 'player.movie',
+            url:
+              scheme +
+              '://play/' +
+              provider.id +
+              '/' +
+              encodeURIComponent(key) +
+              '/' +
+              season +
+              '/' +
+              number,
+          })),
+        };
+      }),
+    );
+    return results.filter(Boolean);
+  }
+  async function resolveStream({ url }) {
+    const uri = new URL(url);
+    const [, id, key, s, e] = uri.pathname.split('/');
+    const provider = providers.find((p) => p.id === id);
+    if (
+      !provider ||
+      uri.protocol !== scheme + ':' ||
+      uri.hostname !== 'play' ||
+      !key ||
+      !/^\d{1,5}$/.test(s) ||
+      !/^[1-9]\d{0,4}$/.test(e)
+    )
+      throw fail('Invalid episode', 'chapter_not_found');
+    const variants = await probe(provider, decodeURIComponent(key), Number(s), Number(e));
+    if (!variants.length) throw fail('No native media', 'source_unavailable');
+    return { variants };
+  }
+  return { groups, resolveStream };
+}
+
+export function catalogue({ search, loadDetails, getFilters, resolveStream }) {
+  return {
+    search,
+    getFilters,
+    loadDetails,
+    resolveStream,
+    getPopular: ({ page = 1 }) => search({ page }),
+    getLatest: ({ page = 1 }) =>
+      search({ page, selectedFilters: { sort: ['new'], collection: ['newest'] } }),
+    getRecommendations: async (args) => (await loadDetails(args, false))?.relatedItems ?? [],
+    loadPlaybackGroups: async (args) =>
+      args.itemId ? ((await loadDetails(args))?.playbackGroups ?? []) : [],
+  };
+}
