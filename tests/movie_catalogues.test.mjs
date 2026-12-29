@@ -177,3 +177,34 @@ test('CineJoy website mirrors handle watch pages without receiving API credentia
   assert.ok(item.webUrl.startsWith('https://mirror.example/prefix/movie/55-'));
   assert.equal(item.playbackGroups.length, 1);
 });
+
+test('CineJoy shares one watch request and preserves the selected server and episode', async () => {
+  let watches = 0;
+  const ctx = fixture('cinejoy', (url) => {
+    if (url.hostname === 'api.themoviedb.org')
+      return { id: 456, name: 'Fixture', seasons: [{ season_number: 2, episode_count: 3 }] };
+    watches++;
+    return '<script src="/player.js"></script>';
+  });
+  ctx.baseUrl = 'https://cinejoy.pk';
+  const source = createCineJoy(ctx);
+  const item = await source.loadDetails({ itemId: 'cinejoy-tv-456' });
+  assert.equal(watches, 1);
+  assert.deepEqual(
+    item.playbackGroups.map((v) => v.title),
+    ['Light', 'Nebula', 'Solara'],
+  );
+  const selected = await source.resolveStream({ url: item.playbackGroups[1].episodes[2].url });
+  assert.equal(selected.playerPage.url, 'https://cinejoy.pk/watch/tv/456/2/3');
+  assert.equal(selected.playerPage.server, 'Nebula');
+  assert.equal(selected.playerPage.host, 'nebula.bright67.online');
+});
+
+test('HDTodayz delegates only the supported dynamic server to native HLS discovery', async () => {
+  const source = createToday(fixture('hdtodayz', () => '<script src="/dynamic.js"></script>'));
+  const stream = await source.resolveStream({ url: 'hdtodayz://play/vidcore/456/1/2' });
+  assert.deepEqual(stream.playerPage, { url: 'https://vidcore.to/tv/456/1/2' });
+  await assert.rejects(source.resolveStream({ url: 'hdtodayz://play/vidlink/456/1/2' }), {
+    code: 'source_unavailable',
+  });
+});

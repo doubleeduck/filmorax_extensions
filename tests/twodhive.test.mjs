@@ -220,6 +220,7 @@ test('BabaStream resolves Huggy preparation, audio master and ASS subtitles', as
   const { context } = provider({ media: { t: 'iframe', u: origin + '/embed/212888' } });
   const previous = context.http.request;
   const calls = [];
+  const delays = [];
   context.http.request = async (input) => {
     const url = new URL(input.url);
     if (url.origin !== origin) return previous(input);
@@ -230,6 +231,8 @@ test('BabaStream resolves Huggy preparation, audio master and ASS subtitles', as
       case '/api/episodes/2450/prepare':
         return { body: { state: 'preparing' } };
       case '/api/episodes/2450/status':
+        delays.push(input.delayMs);
+        if (delays.length < 7) return { body: { state: 'preparing' } };
         return {
           body: {
             state: 'ready',
@@ -251,8 +254,13 @@ test('BabaStream resolves Huggy preparation, audio master and ASS subtitles', as
         throw Error(url.pathname);
     }
   };
-  const stream = await createBabaStream(context)({ url: 'twodhive://episode/42/1?lang=dub' });
+  const resolve = createBabaStream(context);
+  const stream = await resolve({ url: 'twodhive://episode/42/1?lang=dub' });
+  const before = calls.length;
+  assert.equal(await resolve({ url: 'twodhive://episode/42/1?lang=dub' }), stream);
+  assert.equal(calls.length, before);
   assert.deepEqual(calls[1], ['POST', '/api/episodes/2450/prepare']);
+  assert.deepEqual(delays, [400, 600, 800, 1000, 1200, 1400, 1600]);
   assert.deepEqual(
     stream.variants.map((v) => v.url),
     [origin + '/media/master.m3u8'],
@@ -271,5 +279,12 @@ test('BabaStream refuses unrelated iframe destinations', async () => {
   });
   await assert.rejects(createBabaStream(context)({ url: 'twodhive://episode/42/1?lang=sub' }), {
     code: 'source_unavailable',
+  });
+});
+
+test('BabaStream propagates the provider request limit', async () => {
+  const { context } = provider({ media: { t: 'error', rl: true, m: 'Please try later' } });
+  await assert.rejects(createBabaStream(context)({ url: 'twodhive://episode/21/3?lang=sub' }), {
+    code: 'rate_limited',
   });
 });

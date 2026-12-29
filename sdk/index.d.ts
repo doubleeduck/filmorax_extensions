@@ -13,6 +13,8 @@ export interface SourceContext {
       headers?: Record<string, string>;
       body?: Json;
       timeoutMs?: number;
+      /** Delay before polling, in milliseconds (0–2000). */
+      delayMs?: number;
       authRevision?: number;
       userAgentProfile?: 'app' | 'browser' | 'mobileSafari';
     }): Promise<{
@@ -203,6 +205,16 @@ export interface Stream {
     isDefault?: boolean;
   }[];
 }
+/** Only hosts in network.playerPageOrigins can supply a dynamic playlist.
+ * The host consumes the discovery result without returning it to source JS. */
+export interface PlayerPageRequest {
+  playerPage: {
+    url: string;
+    host?: string;
+    menu?: 'Servers';
+    server?: string;
+  };
+}
 export interface Source {
   loadDetails(input: { itemId: string }): Promise<Title | null>;
   getFilters?(input: { refresh?: boolean }): Filter[] | Promise<Filter[]>;
@@ -210,7 +222,7 @@ export interface Source {
   getLatest?(input: { page?: number }): Promise<Page>;
   search?(input: Query): Promise<Page>;
   loadPlaybackGroups?(input: { itemId?: string; url?: string }): Promise<PlaybackGroup[]>;
-  resolveStream?(input: { url: string }): Promise<Stream>;
+  resolveStream?(input: { url: string }): Promise<Stream | PlayerPageRequest>;
   getRecommendations?(input: { itemId: string }): Promise<Title[]>;
 }
 export type SourceFactory = (context: SourceContext) => Source;

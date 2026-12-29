@@ -5,7 +5,7 @@
   "id": "filmorax.source.twodhive",
   "name": "2Dhive",
   "description": "2Dhive catalogue and native BabaStream playback",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "minAppVersion": "1.0.0",
   "publisherKeyId": "filmorax.sources",
   "entrypoint": "src/index.mjs",

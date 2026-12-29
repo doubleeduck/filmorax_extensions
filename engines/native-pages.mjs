@@ -25,21 +25,26 @@ export function seasons(rows) {
   return episodes;
 }
 
-// A page may expose several servers. Only publish groups for a confirmed media
-// file or playlist. Re-read the selected episode page when playback starts.
+// Static providers must publish a file. For dynamic providers the host loads
+// the selected episode on demand and validates HLS before handing it to native.
 export function nativePages(context, providers) {
   const scheme = context.sourceId;
-  async function probe(provider, key, season, episode) {
+  async function probe(provider, key, season, episode, pages = new Map()) {
     const base = await siteBase(context);
     const page = provider.page(base, key, season, episode);
     if (!page) return [];
-    const result = await context.http.request({
-      method: 'GET',
-      url: page,
-      responseType: 'text',
-      timeoutMs: 4000,
-      headers: { Referer: base + '/' },
-    });
+    if (!pages.has(page))
+      pages.set(
+        page,
+        context.http.request({
+          method: 'GET',
+          url: page,
+          responseType: 'text',
+          timeoutMs: 4000,
+          headers: { Referer: base + '/' },
+        }),
+      );
+    const result = await pages.get(page);
     const finalUrl = result.url || page,
       html = text(result.body);
     const headers = { Referer: finalUrl, Origin: new URL(finalUrl).origin };
@@ -79,14 +84,26 @@ export function nativePages(context, providers) {
         variants.push(...hlsVariants(text(master.body), master.url || url.href, headers));
       }
     }
+    if (
+      !variants.length &&
+      provider.browser &&
+      (!provider.pageOrigin || provider.pageOrigin === new URL(page).origin) &&
+      /<script\b/i.test(html) &&
+      new URL(finalUrl).origin === new URL(page).origin &&
+      !/cf-chl-|<title>Just a moment/i.test(html)
+    ) {
+      return { playerPage: { url: page, ...provider.browser } };
+    }
     return dedupe(variants, (v) => v.url);
   }
   async function groups(key, episodes = [[0, 1]]) {
     if (!episodes.length || !key) return [];
+    const pages = new Map();
     const results = await Promise.all(
       providers.map(async (provider) => {
         try {
-          if (!(await probe(provider, key, ...episodes[0])).length) return null;
+          const found = await probe(provider, key, ...episodes[0], pages);
+          if (!found.length && !found.playerPage) return null;
         } catch (error) {
           if (['cancelled', 'resource_limit', 'auth_session_changed'].includes(error?.code))
             throw error;
@@ -133,6 +150,7 @@ export function nativePages(context, providers) {
     )
       throw fail('Invalid episode', 'chapter_not_found');
     const variants = await probe(provider, decodeURIComponent(key), Number(s), Number(e));
+    if (variants.playerPage) return variants;
     if (!variants.length) throw fail('No native media', 'source_unavailable');
     return { variants };
   }

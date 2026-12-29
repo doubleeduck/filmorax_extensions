@@ -53,12 +53,17 @@ const https = (value, base) => {
 export function createBabaStream(context) {
   let verification;
   const pending = new Map();
-  const request = async (url, { method = 'GET', body, headers = {}, responseType = 'json' } = {}) =>
+  const recent = new Map();
+  const request = async (
+    url,
+    { method = 'GET', body, headers = {}, responseType = 'json', delayMs } = {},
+  ) =>
     (
       await context.http.request({
         method,
         url,
         responseType,
+        ...(delayMs ? { delayMs } : {}),
         headers,
         userAgentProfile: 'browser',
         ...(body == null ? {} : { body }),
@@ -140,8 +145,19 @@ export function createBabaStream(context) {
       }
       data = await api('/api/resolve');
     }
+    if (data.t === 'error' && (data.rl || /rate limited/i.test(text(data.m))))
+      throw fail('Player request limit reached', 'rate_limited');
     const media = https(text(data.u), embed);
-    if (data.t === 'iframe') return nestedStream(request, media, embed, lang);
+    if (data.t === 'iframe') {
+      const stream = await nestedStream(request, media, embed, lang);
+      // Reopening the same prepared episode in fullscreen should not consume
+      // another provider request. Never retain signed direct URLs or failures.
+      if (stream.variants.every((v) => !new URL(v.url).search)) {
+        if (recent.size >= 4) recent.delete(recent.keys().next().value);
+        recent.set(url, { stream, expires: Date.now() + 120000 });
+      }
+      return stream;
+    }
     if (!media || !['direct', 'hls'].includes(data.t))
       throw fail('Provider returned no native media', 'source_unavailable');
     const variants =
@@ -169,6 +185,9 @@ export function createBabaStream(context) {
     };
   }
   return ({ url }) => {
+    const cached = recent.get(url);
+    if (cached?.expires > Date.now()) return Promise.resolve(cached.stream);
+    recent.delete(url);
     if (!pending.has(url))
       pending.set(
         url,
@@ -185,15 +204,26 @@ async function nestedStream(request, frame, parent, lang) {
   if (!frame || new URL(frame).origin !== origin)
     throw fail('Unknown nested player', 'source_unavailable');
   const page = text(await request(frame, { responseType: 'text', headers: { Referer: parent } }));
-  const config = jsonObjectAfter(page, 'var CFG =');
+  const config = jsonObjectAfter(
+    page,
+    /(?:var|const|let)\s+CFG\s*=/.exec(page)?.[0] ?? 'window.CFG',
+  );
   if (!Number.isSafeInteger(config?.id) || config.id <= 0 || config.error)
     throw fail('Episode unavailable', 'source_unavailable');
   const headers = { Referer: frame, Origin: origin };
   const endpoint = origin + '/api/episodes/' + config.id;
   let status = await request(endpoint + '/prepare', { method: 'POST', headers });
-  // The sandbox has no timers. Bound status requests and allow a later retry.
-  for (let i = 0; i < 5 && status?.state && !['ready', 'error'].includes(status.state); i++) {
-    status = await request(endpoint + '/status', { headers });
+  // Cold episodes need time for the server to prepare the fragmented MP4.
+  const deadline = Date.now() + 32000;
+  for (
+    let i = 0;
+    i < 21 && Date.now() < deadline && status?.state && !['ready', 'error'].includes(status.state);
+    i++
+  ) {
+    status = await request(endpoint + '/status', {
+      headers,
+      delayMs: Math.min(1600, 400 + i * 200),
+    });
   }
   const meta = status?.meta;
   if (status?.state !== 'ready' || !meta?.master)

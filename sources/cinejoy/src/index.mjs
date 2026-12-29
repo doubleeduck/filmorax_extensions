@@ -2,16 +2,24 @@ import createCatalogue from '../../tmdb/src/index.mjs';
 import { catalogue, nativePages, seasons, siteBase } from '../../../engines/native-pages.mjs';
 
 export default function createSource(context) {
-  const player = nativePages(context, [
-    {
-      id: 'cinejoy',
-      name: 'CineJoy',
+  const servers = [
+    ['Light', 'lightspeed.st'],
+    ['Nebula', 'nebula.bright67.online'],
+    ['Solara', 'vedge.cursed.st'],
+  ];
+  const player = nativePages(
+    context,
+    servers.map(([name, host], i) => ({
+      id: i === 0 ? 'cinejoy' : name.toLowerCase(),
+      name,
+      browser: { host, menu: 'Servers', server: name },
+      pageOrigin: new URL(context.baseUrl).origin,
       page: (base, key, s, e) =>
-        /^[1-9]\d*$/.test(key)
+        /^[1-9]\d*$/.test(key) && (!i || base === context.baseUrl)
           ? base + '/watch/' + (s ? 'tv/' + key + '/' + s + '/' + e : 'movie/' + key)
           : '',
-    },
-  ]);
+    })),
+  );
   // CineJoy uses the TMDB catalogue directly. API credentials must never be
   // attached to the website, including user-configured website mirrors.
   const api = createCatalogue(

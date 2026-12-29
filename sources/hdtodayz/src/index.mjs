@@ -4,12 +4,13 @@ import { catalogue, nativePages, seasons, siteBase } from '../../../engines/nati
 const servers = [
   ['vidsrc', 'VidSrc', 'https://vidsrc.sh/embed'],
   ['vixsrc', 'VixSrc', 'https://vixsrc.to'],
-  ['vidcore', 'VidCore', 'https://vidcore.net'],
+  ['vidcore', 'VidCore', 'https://vidcore.to'],
   ['vidlink', 'VidLink', 'https://vidlink.pro'],
   ['moviesapi', 'MoviesAPI', 'https://moviesapi.to'],
 ].map(([id, name, origin]) => ({
   id,
   name,
+  ...(id === 'vidcore' ? { browser: {} } : {}),
   page: (_, key, season, episode) => {
     if (!/^[1-9]\d*$/.test(key)) return '';
     const path = season ? '/tv/' + key + '/' + season + '/' + episode : '/movie/' + key;

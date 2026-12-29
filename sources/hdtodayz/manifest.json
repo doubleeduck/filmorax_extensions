@@ -5,7 +5,7 @@
   "id": "filmorax.source.hdtodayz",
   "name": "HDTodayz",
   "description": "HDTodayz · Movies & TV",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "minAppVersion": "1.0.0",
   "publisherKeyId": "filmorax.sources",
   "entrypoint": "src/index.mjs",
@@ -50,14 +50,17 @@
           "https://vidcore.net",
           "https://vidcore.to",
           "https://vidlink.pro",
-          "https://moviesapi.to"
+          "https://moviesapi.to",
+          "https://moon.goldenkite.top",
+          "https://sun2.warmsquare.top"
         ],
         "userAgentProfile": "browser",
         "methods": ["GET"],
         "maxConcurrentRequests": 4,
         "allowUserBaseUrl": true,
         "userBaseUrlUses": ["http", "image"],
-        "allowSubdomains": true
+        "allowSubdomains": true,
+        "playerPageOrigins": ["https://vidcore.to"]
       },
       "presentation": {
         "icon": "assets/icon.png",

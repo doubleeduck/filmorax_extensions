@@ -5,7 +5,7 @@
   "id": "filmorax.source.cinejoy",
   "name": "CineJoy",
   "description": "CineJoy · Movies & TV",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "minAppVersion": "1.0.0",
   "publisherKeyId": "filmorax.sources",
   "entrypoint": "src/index.mjs",
@@ -41,13 +41,19 @@
       "network": {
         "origins": ["https://cinejoy.pk", "https://api.themoviedb.org"],
         "imageOrigins": ["https://cinejoy.pk", "https://image.tmdb.org"],
-        "streamOrigins": ["https://cinejoy.pk"],
+        "streamOrigins": [
+          "https://cinejoy.pk",
+          "https://lightspeed.st",
+          "https://nebula.bright67.online",
+          "https://vedge.cursed.st"
+        ],
         "userAgentProfile": "browser",
         "methods": ["GET"],
         "maxConcurrentRequests": 4,
         "allowUserBaseUrl": true,
         "userBaseUrlUses": ["http", "image"],
-        "allowSubdomains": true
+        "allowSubdomains": true,
+        "playerPageOrigins": ["https://cinejoy.pk"]
       },
       "presentation": {
         "icon": "assets/icon.png",
