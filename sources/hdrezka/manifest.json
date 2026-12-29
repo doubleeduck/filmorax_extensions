@@ -14,7 +14,7 @@
     {
       "id": "hdrezka",
       "name": "HDRezka",
-      "description": "source.description.hdrezka",
+      "description": "Russian video catalog with films, series, cartoons and anime sections.",
       "language": "russian",
       "category": "movies",
       "baseUrl": "https://hdrezka.film",

@@ -14,7 +14,7 @@
     {
       "id": "twodhive",
       "name": "2Dhive",
-      "description": "source.description.twodhive",
+      "description": "2Dhive anime catalogue with search, filters, SUB/DUB and native BabaStream video streams.",
       "language": "english",
       "category": "anime",
       "baseUrl": "https://2dhive.com",

@@ -14,7 +14,7 @@
     {
       "id": "anitokyo",
       "name": "Anitokyo",
-      "description": "source.description.anitokyo",
+      "description": "Russian Anitokyo anime catalog with advanced filters, voice tracks, and Kodik playback.",
       "language": "russian",
       "category": "anime",
       "baseUrl": "https://anitokyo.tv",

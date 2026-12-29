@@ -1,0 +1,9 @@
+{
+  "description": {
+    "ru": "Каталог аниме 2Dhive с поиском, фильтрами, SUB/DUB и нативными видеопотоками BabaStream."
+  },
+  "source_filter.genre_collection_hint": {
+    "en": "A genre opens its own collection; collection, format, rating and sort filters are not applied to it.",
+    "ru": "Жанр открывает отдельную подборку; фильтры коллекции, формата, оценки и сортировки к ней не применяются."
+  }
+}

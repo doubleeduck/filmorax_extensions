@@ -1,0 +1,61 @@
+{
+  "description": {
+    "ru": "Английский каталог аниме: поиск, фильтры, рекомендации, SUB/DUB и нативные видеопотоки."
+  },
+  "source_filter.original_source": {
+    "en": "Original source",
+    "ru": "Первоисточник"
+  },
+  "source_filter.country.japan": {
+    "en": "Japan",
+    "ru": "Япония"
+  },
+  "source_filter.country.south_korea": {
+    "en": "South Korea",
+    "ru": "Южная Корея"
+  },
+  "source_filter.country.china": {
+    "en": "China",
+    "ru": "Китай"
+  },
+  "source_filter.country.taiwan": {
+    "en": "Taiwan",
+    "ru": "Тайвань"
+  },
+  "source_filter.original_source.original": {
+    "en": "Original",
+    "ru": "Оригинальное произведение"
+  },
+  "source_filter.original_source.manga": {
+    "en": "Manga",
+    "ru": "Манга"
+  },
+  "source_filter.original_source.light_novel": {
+    "en": "Light novel",
+    "ru": "Ранобэ"
+  },
+  "source_filter.original_source.web_novel": {
+    "en": "Web novel",
+    "ru": "Веб-новелла"
+  },
+  "source_filter.original_source.novel": {
+    "en": "Novel",
+    "ru": "Роман"
+  },
+  "source_filter.original_source.visual_novel": {
+    "en": "Visual novel",
+    "ru": "Визуальная новелла"
+  },
+  "source_filter.original_source.video_game": {
+    "en": "Video game",
+    "ru": "Видеоигра"
+  },
+  "source_filter.original_source.multimedia_project": {
+    "en": "Multimedia",
+    "ru": "Мультимедиа"
+  },
+  "source_filter.original_source.other": {
+    "en": "Other",
+    "ru": "Другое"
+  }
+}

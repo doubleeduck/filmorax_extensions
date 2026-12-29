@@ -14,7 +14,7 @@
     {
       "id": "anikage",
       "name": "Anikage",
-      "description": "source.description.anikage",
+      "description": "English anime catalogue with search, filters, recommendations, SUB/DUB and native streams.",
       "language": "english",
       "category": "anime",
       "baseUrl": "https://anikage.cc",

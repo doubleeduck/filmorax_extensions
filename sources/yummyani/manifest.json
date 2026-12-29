@@ -14,7 +14,7 @@
     {
       "id": "yummyani",
       "name": "YummyAni",
-      "description": "source.description.yummyani",
+      "description": "Russian anime catalog with genres, types and ranked shelves.",
       "language": "russian",
       "category": "anime",
       "baseUrl": "https://yummyanime.tv",

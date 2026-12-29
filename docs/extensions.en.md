@@ -765,3 +765,27 @@ depend on a pointer. Switching source/profile/auth during a request must not
 return an earlier session's data. Keep live network tests separate from
 deterministic fixtures. Do not store other people's cookies, tokens, videos,
 or unsanitized responses. Preserve code and icon licenses and provenance.
+
+## Source localization
+
+Use plain text for the source manifest's `description`. Ship translations in
+the signed source package at `assets/i18n/<sourceId>.json`.
+
+```json
+{"description":{"ru":"Каталог фильмов"},"genre.action":{"en":"Action","ru":"Боевики"}}
+```
+
+Labels apply only to this source's description, filters and settings.
+Missing translations fall back to English and then to the manifest text.
+Limits are 128 KiB per file, 512 keys, 16 languages per key and 2048 characters per translation.
+Use `source.access_token.subtitle` and `source.network.subtitle` for help text.
+Set `parameters.trackingProvider` to the string `"true"` to list the source as a tracker.
+
+## Withdrawing sources and features
+
+Keep `repository.json` in sync with the sources and host features in each release.
+For a partial withdrawal, remove the contribution from its manifest and publish
+a higher package version. When withdrawing a whole package, omit it from the
+next signed stable release. Each release must list **all** current packages.
+On refresh the app uninstalls withdrawn packages from that repository.
+In-use packages are deferred until a later check. User library entries remain intact.

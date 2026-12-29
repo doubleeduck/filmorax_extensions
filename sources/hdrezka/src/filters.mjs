@@ -59,7 +59,7 @@ export function buildFilters(menu) {
             ['drama', 'drama'],
             ['mjuzikl', 'musical'],
             ['prikljuchenija', 'adventure'],
-          ].map(([value, key]) => ({ value, label: `source_filter.hdrezka.films_${key}` })),
+          ].map(([value, key]) => ({ value, label: `genre.${key}` })),
     },
     {
       id: 'sort',

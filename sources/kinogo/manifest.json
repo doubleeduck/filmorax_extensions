@@ -14,7 +14,7 @@
     {
       "id": "kinogo",
       "name": "Kinogo",
-      "description": "source.description.kinogo",
+      "description": "Movies, series, collections and Collaps playback",
       "language": "russian",
       "category": "movies",
       "baseUrl": "https://go4.kinogo.cc",

@@ -14,7 +14,7 @@
     {
       "id": "tmdb",
       "name": "TMDB",
-      "description": "source.description.tmdb",
+      "description": "Official TMDB catalog with movies, series, trends, and collections. Playback is available only through torrent search. This product uses the TMDB API but is not endorsed or certified by TMDB.",
       "language": "international",
       "category": "movies",
       "baseUrl": "https://api.themoviedb.org",
@@ -90,7 +90,7 @@
             {
               "value": "lampaProxy",
               "label": "source.mirrors.lampa_proxy",
-              "description": "Готовые серверы Lampa. Используют публичный ключ; личный токен TMDB им не передаётся."
+              "description": "source.mirrors.gateway_info"
             }
           ]
         },
@@ -107,7 +107,7 @@
         },
         {
           "id": "tmdb.api_lampa_server",
-          "label": "Сервер Lampa",
+          "label": "source.mirrors.gateway",
           "kind": "select",
           "defaultValue": "auto",
           "visibleWhen": {
@@ -117,8 +117,8 @@
           "options": [
             {
               "value": "auto",
-              "label": "Автоматически / свой адрес API",
-              "description": "Если адрес API пустой, используется доступный сервер Lampa. Для своего прокси укажите адрес API выше."
+              "label": "source.mirrors.automatic",
+              "description": "source.mirrors.automatic_info"
             },
             { "value": "cub.black", "label": "CUB · cub.black" },
             { "value": "cubnotrip.top", "label": "CUB · cubnotrip.top" }
@@ -147,7 +147,7 @@
             {
               "value": "lampaProxy",
               "label": "source.mirrors.lampa_proxy",
-              "description": "Постеры через nl.imagetmdb.com. Можно указать свой адрес прокси изображений."
+              "description": "source.mirrors.image_info"
             }
           ]
         },

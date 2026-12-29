@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readdir } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import { generateKeyPairSync } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { pack } from '../tools/pack.mjs';
@@ -19,6 +19,18 @@ test('every authored source package is self-contained, reproducible and signed',
     for (const source of manifest.sources) {
       assert.equal(sources.has(source.id), false);
       sources.add(source.id);
+      assert.ok(source.description && !source.description.startsWith('source.description.'));
+      const asset = `assets/i18n/${source.id}.json`;
+      const labels = JSON.parse(await readFile(`${project}/${asset}`, 'utf8'));
+      assert.ok(manifest.files[asset].size <= 128 * 1024);
+      assert.ok(labels.description.ru.trim());
+      for (const setting of source.networkSettings ?? []) {
+        for (const field of [setting, ...(setting.options ?? [])]) {
+          for (const key of [field.label, field.description]) {
+            if (key?.startsWith('source.')) assert.ok(labels[key]?.en && labels[key]?.ru, key);
+          }
+        }
+      }
       assert.match(source.presentation?.icon ?? '', /^assets\/[A-Za-z0-9_.-]+\.png$/u);
       assert.ok(manifest.files[source.presentation.icon]?.size <= 256 * 1024);
       for (const field of ['origins', 'imageOrigins', 'streamOrigins', 'authOrigins']) {

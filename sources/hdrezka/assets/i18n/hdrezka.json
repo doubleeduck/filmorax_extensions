@@ -1,0 +1,25 @@
+{
+  "description": {
+    "ru": "Русский видеокаталог с фильмами, сериалами, мультфильмами и аниме."
+  },
+  "genre.action": {
+    "en": "Movies / Action",
+    "ru": "Фильмы / Боевики"
+  },
+  "genre.comedy": {
+    "en": "Movies / Comedy",
+    "ru": "Фильмы / Комедии"
+  },
+  "genre.drama": {
+    "en": "Movies / Drama",
+    "ru": "Фильмы / Драмы"
+  },
+  "genre.musical": {
+    "en": "Movies / Musical",
+    "ru": "Фильмы / Мюзиклы"
+  },
+  "genre.adventure": {
+    "en": "Movies / Adventure",
+    "ru": "Фильмы / Приключения"
+  }
+}

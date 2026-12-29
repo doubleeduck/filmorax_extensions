@@ -1,0 +1,89 @@
+{
+  "description": {
+    "ru": "Официальный каталог TMDB: фильмы, сериалы, тренды и подборки. Воспроизведение выполняется только через поиск торрентов. Этот продукт использует API TMDB, но не одобрен и не сертифицирован TMDB."
+  },
+  "source_filter.actor.placeholder": {
+    "en": "TMDB person ID",
+    "ru": "ID актёра в TMDB"
+  },
+  "source_filter.director.placeholder": {
+    "en": "TMDB director ID",
+    "ru": "ID режиссёра в TMDB"
+  },
+  "source_filter.studio.placeholder": {
+    "en": "TMDB company ID",
+    "ru": "ID студии в TMDB"
+  },
+  "source.mirrors.api": {
+    "en": "Main API",
+    "ru": "Основной API"
+  },
+  "source.mirrors.images": {
+    "en": "Images",
+    "ru": "Изображения"
+  },
+  "source.mirrors.official": {
+    "en": "Official server",
+    "ru": "Официальный сервер"
+  },
+  "source.mirrors.public_relay": {
+    "en": "Public relay (wsrv.nl)",
+    "ru": "Публичный ретранслятор (wsrv.nl)"
+  },
+  "source.mirrors.public_relay_subtitle": {
+    "en": "Recommended when the TMDB CDN is unavailable",
+    "ru": "Рекомендуется, если CDN TMDB недоступен"
+  },
+  "source.mirrors.direct": {
+    "en": "Direct mirror",
+    "ru": "Прямое зеркало"
+  },
+  "source.mirrors.direct_subtitle": {
+    "en": "The mirror must preserve TMDB paths",
+    "ru": "Зеркало должно сохранять пути TMDB"
+  },
+  "source.mirrors.lampa_proxy": {
+    "en": "Lampa proxy",
+    "ru": "Прокси Lampa"
+  },
+  "source.mirrors.api_url": {
+    "en": "API mirror or proxy URL",
+    "ru": "URL зеркала или прокси API"
+  },
+  "source.mirrors.image_url": {
+    "en": "Image mirror or proxy URL",
+    "ru": "URL зеркала или прокси изображений"
+  },
+  "source.access_token.subtitle": {
+    "en": "{source} already uses Lampa's public key. Optionally enter your own API Key (v3) or API Read Access Token from your TMDB account settings. Clearing the field restores the default key.",
+    "ru": "Для {source} уже используется публичный ключ Lampa. При желании укажите свой API Key (v3) или API Read Access Token из настроек аккаунта TMDB. Очистка поля возвращает ключ по умолчанию."
+  },
+  "source.access_token.default_hint": {
+    "en": "Default: Lampa's public key",
+    "ru": "По умолчанию — публичный ключ Lampa"
+  },
+  "source.network.subtitle": {
+    "en": "API and images are configured independently. Use the official server, a direct mirror, or a Lampa-compatible proxy. The API mirror receives your TMDB token. Use only a trusted server.",
+    "ru": "API и изображения настраиваются независимо. Можно использовать официальный сервер, прямое зеркало или прокси, совместимый с Lampa. API-зеркало получает ваш TMDB-токен. Используйте только доверенный сервер."
+  },
+  "source.mirrors.gateway_info": {
+    "en": "Public Lampa servers use a public key. Your personal TMDB token is never sent to them.",
+    "ru": "Готовые серверы Lampa. Используют публичный ключ; личный токен TMDB им не передаётся."
+  },
+  "source.mirrors.gateway": {
+    "en": "Lampa server",
+    "ru": "Сервер Lampa"
+  },
+  "source.mirrors.automatic": {
+    "en": "Automatic / custom API URL",
+    "ru": "Автоматически / свой адрес API"
+  },
+  "source.mirrors.automatic_info": {
+    "en": "Leave the API URL blank to use an available Lampa server. To use your own proxy, enter its API URL above.",
+    "ru": "Если адрес API пустой, используется доступный сервер Lampa. Для своего прокси укажите адрес API выше."
+  },
+  "source.mirrors.image_info": {
+    "en": "Posters via nl.imagetmdb.com. You can specify your own image proxy URL.",
+    "ru": "Постеры через nl.imagetmdb.com. Можно указать свой адрес прокси изображений."
+  }
+}

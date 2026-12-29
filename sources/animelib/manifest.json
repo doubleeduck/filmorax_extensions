@@ -14,7 +14,7 @@
     {
       "id": "animelib",
       "name": "AniLib",
-      "description": "source.description.animelib",
+      "description": "AnimeLIB catalog powered by the LibSocial API.",
       "language": "russian",
       "category": "anime",
       "baseUrl": "https://hapi.hentaicdn.org/api",
