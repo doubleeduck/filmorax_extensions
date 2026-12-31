@@ -38,6 +38,8 @@ jobs:
           RELEASE_VERSION: ${{ inputs.version }}
           FILMORAX_PUBLISHER_KEY_ID: ${{ vars.FILMORAX_PUBLISHER_KEY_ID }}
           FILMORAX_PUBLISHER_FINGERPRINT: ${{ vars.FILMORAX_PUBLISHER_FINGERPRINT }}
+          POPCLICK_PREMIUM_ENABLED: ${{ vars.POPCLICK_PREMIUM_ENABLED }}
+          POPCLICK_PREMIUM_PACKAGES: ${{ vars.POPCLICK_PREMIUM_PACKAGES }}
           FILMORAX_SIGNING_KEY_BASE64: ${{ secrets.FILMORAX_SIGNING_KEY_BASE64 }}
       - name: Publish immutable signed packages, public record and detached inventory
         run: node tools/protected_release.mjs --publish

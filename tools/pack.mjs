@@ -6,9 +6,11 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { signedManifest, packageZip, verifyPackage } from './package_format.mjs';
 import { releaseVersion } from './release_version.mjs';
 
-export async function pack({ project, key, keyId, version }) {
+export async function pack({ project, key, keyId, version, requiresActivation }) {
   const root = path.resolve(project);
   const manifest = JSON.parse(await readFile(path.join(root, 'manifest.json'), 'utf8'));
+  if (requiresActivation !== undefined) manifest.requiresActivation = requiresActivation;
+  if (manifest.requiresActivation === false) delete manifest.requiresActivation;
   if (version != null) manifest.version = releaseVersion(version);
   if (
     !/^[a-z0-9][a-z0-9_.-]{0,127}$/u.test(manifest.id) ||

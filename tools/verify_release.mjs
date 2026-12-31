@@ -77,6 +77,7 @@ export async function verifyReleaseDirectory({ directory, config, fingerprint, v
       (version && manifest.version !== version) ||
       (manifest.sources.length &&
         manifest.sources.some((s) => s.isNsfw) !== (config.channel === 'nsfw')) ||
+      entry.requiresActivation !== manifest.requiresActivation ||
       entry.name !== manifest.name ||
       entry.isNsfw !== manifest.sources.some((s) => s.isNsfw) ||
       !sameIds(

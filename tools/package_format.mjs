@@ -24,7 +24,13 @@ export function canonicalJson(value) {
   throw Error('Package metadata must contain bounded JSON data only.');
 }
 const domain = Buffer.from('FilmoraX extension package v1\n');
+function validateActivation(manifest) {
+  if ('requiresActivation' in manifest && typeof manifest.requiresActivation !== 'boolean')
+    throw Error('Invalid requiresActivation');
+}
+
 export function signedManifest(manifest, payloads, privateKeyPem) {
+  validateActivation(manifest);
   const files = {};
   for (const [path, bytes] of [...payloads].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
     files[path] = { sha256: createHash('sha256').update(bytes).digest('hex'), size: bytes.length };
@@ -126,6 +132,7 @@ export function verifyPackage(archive, publicKeyBytes) {
   }
   const bytes = files.get('manifest.json'),
     manifest = JSON.parse(bytes.toString('utf8'));
+  validateActivation(manifest);
   if (!bytes.equals(Buffer.from(canonicalJson(manifest))))
     throw Error('Manifest is not canonical.');
   const key = createPublicKey({

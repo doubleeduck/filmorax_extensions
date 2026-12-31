@@ -1,3 +1,4 @@
+import { premiumSelection } from '../tools/protected_release.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtemp, readFile, rm, readdir } from 'node:fs/promises';
@@ -28,6 +29,7 @@ test('classified distributions use one explicit publisher and reproducible signe
         keyId: 'test.release',
         output,
         channel,
+        premium: new Set([sourceManifests[0].id]),
         version: '2.3.4',
       });
       const selected = sourceManifests.filter(
@@ -54,6 +56,11 @@ test('classified distributions use one explicit publisher and reproducible signe
         const manifest = verifyPackage(bytes, rawPublic);
         assert.equal(manifest.publisherKeyId, 'test.release');
         assert.equal(manifest.id, entry.id);
+        assert.equal(entry.requiresActivation, manifest.requiresActivation);
+        assert.equal(
+          manifest.requiresActivation,
+          entry.id === sourceManifests[0].id ? true : undefined,
+        );
         assert.equal(manifest.version, '2.3.4');
         if (channel !== 'all')
           assert.equal(
@@ -68,4 +75,18 @@ test('classified distributions use one explicit publisher and reproducible signe
   } finally {
     await rm(temporary, { recursive: true, force: true });
   }
+});
+
+test('release activation flags are explicit and fail on invalid values', () => {
+  assert.equal(premiumSelection({}), false);
+  assert.equal(
+    premiumSelection({ POPCLICK_PREMIUM_ENABLED: 'false', POPCLICK_PREMIUM_PACKAGES: 'a' }),
+    false,
+  );
+  assert.equal(premiumSelection({ POPCLICK_PREMIUM_ENABLED: 'true' }), true);
+  assert.deepEqual(
+    premiumSelection({ POPCLICK_PREMIUM_ENABLED: 'true', POPCLICK_PREMIUM_PACKAGES: 'a, b' }),
+    new Set(['a', 'b']),
+  );
+  assert.throws(() => premiumSelection({ POPCLICK_PREMIUM_ENABLED: 'yes' }));
 });

@@ -11,7 +11,15 @@ export const releaseSignatureDomain = Buffer.from('FilmoraX extension release v1
 const sdkRoot = fileURLToPath(new URL('..', import.meta.url));
 
 /** Assemble artifacts only. Never publishes, installs, trusts or creates a key. */
-export async function prepareRelease({ key, keyId, output, channel, version, root = sdkRoot }) {
+export async function prepareRelease({
+  key,
+  keyId,
+  output,
+  channel,
+  version,
+  premium,
+  root = sdkRoot,
+}) {
   const config = await readRepositoryConfig(root);
   channel ??= config?.channel ?? 'all';
   if (!['all', 'standard', 'nsfw'].includes(channel) || (config && config.channel !== channel))
@@ -43,7 +51,8 @@ export async function prepareRelease({ key, keyId, output, channel, version, roo
     if (config && declaration.sources.length && nsfw !== (config.channel === 'nsfw'))
       throw Error('Source classification conflicts with its release repository');
     if ((channel === 'standard' && nsfw) || (channel === 'nsfw' && !nsfw)) continue;
-    const packed = await pack({ project, key: signingKey, keyId, version });
+    const requiresActivation = premium instanceof Set ? premium.has(declaration.id) : premium;
+    const packed = await pack({ project, key: signingKey, keyId, version, requiresActivation });
     const manifest = verifyPackage(packed.archive, publicKey);
     if (extensionIds.has(manifest.id)) throw Error('Duplicate extension ID');
     extensionIds.add(manifest.id);
@@ -65,9 +74,14 @@ export async function prepareRelease({ key, keyId, output, channel, version, roo
       sha256: hash,
       size: packed.archive.length,
       sourceIds: manifest.sources.map((source) => source.id).sort(),
+      ...(manifest.requiresActivation ? { requiresActivation: true } : {}),
       isNsfw: manifest.sources.some((source) => source.isNsfw),
       hostFeatures: manifest.contributions.hostFeatures,
     });
+  }
+  if (premium instanceof Set) {
+    for (const id of premium)
+      if (!extensionIds.has(id)) throw Error('Unknown premium package: ' + id);
   }
   validateRepositoryInventory(config, sourceIds, features);
   packages.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));

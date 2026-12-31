@@ -30,6 +30,14 @@ export function assertReleaseCheckout({ root, env, version }) {
     throw Error('The clean checkout, existing release tag and workflow SHA must agree');
 }
 
+export function premiumSelection(env) {
+  const enabled = env.POPCLICK_PREMIUM_ENABLED?.trim().toLowerCase();
+  if (!enabled || enabled === 'false') return false;
+  if (enabled !== 'true') throw Error('POPCLICK_PREMIUM_ENABLED must be true or false');
+  const ids = env.POPCLICK_PREMIUM_PACKAGES?.trim();
+  return ids ? new Set(ids.split(',').map((id) => id.trim())) : true;
+}
+
 export async function protectedRelease({
   root = process.cwd(),
   env = process.env,
@@ -67,7 +75,14 @@ export async function protectedRelease({
       const rawPublic = createPublicKey(key).export({ type: 'spki', format: 'der' }).subarray(-32);
       if (createHash('sha256').update(rawPublic).digest('hex') !== fingerprint)
         throw Error('Signing key does not match the independently configured public fingerprint');
-      await prepareRelease({ root, key, keyId: config.publisherKeyId, output, version });
+      await prepareRelease({
+        root,
+        key,
+        keyId: config.publisherKeyId,
+        output,
+        version,
+        premium: premiumSelection(env),
+      });
     } finally {
       privateBytes.fill(0);
     }
