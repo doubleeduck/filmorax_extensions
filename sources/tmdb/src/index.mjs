@@ -660,7 +660,9 @@ export default function createSource(
       },
       routes,
     );
-    return mapDetail(mapItem(data, match[1], routes, true, context.supportsExternalMediaIds), data);
+    const item = mapItem(data, match[1], routes, true, context.supportsExternalMediaIds);
+    if (item && context.supportsCatalogKey) item.catalogKey = 'tmdb:' + match[1] + ':' + data.id;
+    return mapDetail(item, data);
   }
   return {
     getFilters: filters,

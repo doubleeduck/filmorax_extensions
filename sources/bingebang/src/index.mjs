@@ -27,12 +27,19 @@ const routes = {
   image: (path, width) =>
     /^\/[\w.-]+$/.test(path) ? 'https://image.tmdb.org/t/p/w' + width + path : '',
 };
-function convert(data, base, details = false) {
+function convert(data, base, details = false, context) {
   if (!data || !/^\/(movie|tv)\/watch\/[\w-]+$/.test(data.url)) return null;
   const type = data.url.split('/')[1];
-  const item = mapItem({ ...data, recommendations: null, similar: null }, type, routes, details);
+  const item = mapItem(
+    { ...data, recommendations: null, similar: null },
+    type,
+    routes,
+    details,
+    context?.supportsExternalMediaIds,
+  );
   if (!item) return null;
   item.id = 'bingebang-' + type + '-' + data.id + '/' + data.url.split('/').pop();
+  if (context?.supportsCatalogKey) item.catalogKey = 'tmdb:' + type + ':' + data.id;
   item.webUrl = base + data.url;
   item.metadata = item.metadata.map((row) => {
     if (['studio', 'director'].includes(row.kind))
@@ -101,7 +108,7 @@ export default function createSource(context) {
       const items = dedupe(
         array(person.combined_credits?.cast)
           .filter((row) => row.media_type === type)
-          .map((row) => convert(row, base))
+          .map((row) => convert(row, base, false, context))
           .filter((v) => v && v.title.toLowerCase().includes(term.toLowerCase())),
         (v) => v.id,
       );
@@ -145,7 +152,7 @@ export default function createSource(context) {
     return {
       items: dedupe(
         array(data.results)
-          .map((row) => convert(row, base))
+          .map((row) => convert(row, base, false, context))
           .filter(Boolean),
         (v) => v.id,
       ),
@@ -160,7 +167,7 @@ export default function createSource(context) {
         published(base, '/' + m[1] + '/watch/' + m[3], 'detail', error),
       );
     if (String(data.id) !== m[2]) return null;
-    const item = convert(data, base, true);
+    const item = convert(data, base, true, context);
     if (item && play)
       item.playbackGroups = await player.groups(
         data.play_url,

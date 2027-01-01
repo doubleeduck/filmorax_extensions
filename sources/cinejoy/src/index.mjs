@@ -26,6 +26,7 @@ export default function createSource(context) {
     {
       http: context.http,
       parameters: context.parameters,
+      supportsCatalogKey: context.supportsCatalogKey,
       supportsExternalMediaIds: context.supportsExternalMediaIds,
       auth: { getSession: async () => ({}) },
       settings: {
@@ -54,6 +55,7 @@ export default function createSource(context) {
       .join('-');
     return {
       ...item,
+      ...(context.supportsCatalogKey ? { catalogKey: `tmdb:${kind}:${id}` } : {}),
       id: 'cinejoy-' + kind + '-' + id,
       webUrl: base + (kind === 'tv' ? '/series/' : '/movie/') + slug,
       relatedItems: item.relatedItems.map((v) => convert(v, base)),

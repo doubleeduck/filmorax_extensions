@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import createBingeBang from '../sources/bingebang/src/index.mjs';
 import createCineJoy from '../sources/cinejoy/src/index.mjs';
+import createTMDB from '../sources/tmdb/src/index.mjs';
 import createToday from '../sources/hdtodayz/src/index.mjs';
 
 function fixture(sourceId, handler) {
@@ -34,6 +35,35 @@ const movie = {
   play_url: '/movie/play/interstellar-2014-17bmdo',
   credits: { cast: [{ id: 1633, name: 'Matthew McConaughey' }] },
 };
+
+test('shared identifiers are opt-in and distinguish TV from movies', async () => {
+  for (const enabled of [false, true]) {
+    const context = {
+      ...fixture('tmdb', () => movie),
+      settings: { network: async () => ({ options: { 'tmdb.image_mirror_mode': 'official' } }) },
+      auth: { getSession: async () => ({}) },
+      supportsCatalogKey: enabled,
+    };
+    const detail = await createTMDB(context).loadDetails({ itemId: 'tmdb-movie-55' });
+    assert.equal(detail.catalogKey, enabled ? 'tmdb:movie:55' : undefined);
+    const cine = await createCineJoy({ ...context, sourceId: 'cinejoy' }).loadDetails({
+      itemId: 'cinejoy-movie-55',
+    });
+    assert.equal(cine.catalogKey, detail.catalogKey);
+    const show = await createBingeBang({
+      ...fixture('bingebang', () => ({
+        ...movie,
+        name: 'Series',
+        media_type: 'tv',
+        url: '/tv/watch/series',
+        play_url: '/tv/play/series',
+        seasons: [],
+      })),
+      supportsCatalogKey: enabled,
+    }).loadDetails({ itemId: 'bingebang-tv-55/series' });
+    assert.equal(show.catalogKey, enabled ? 'tmdb:tv:55' : undefined);
+  }
+});
 
 test('BingeBang uses site IDs, filtered discovery, search header and cast credits', async () => {
   const source = createBingeBang(

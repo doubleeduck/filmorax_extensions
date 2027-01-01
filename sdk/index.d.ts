@@ -3,6 +3,7 @@ export type Json = null | boolean | number | string | Json[] | { [key: string]: 
 export interface SourceContext {
   readonly sourceId: string;
   readonly baseUrl: string;
+  readonly supportsCatalogKey?: true;
   readonly supportsExternalMediaIds?: true;
   readonly parameters: Readonly<Record<string, string>>;
   readonly http: {
@@ -106,6 +107,8 @@ export interface Title {
   title: string;
   kind: 'movie' | 'series' | 'anime';
   originalTitle?: string;
+  /** Shared namespace:type:id. Requires context.supportsCatalogKey. */
+  catalogKey?: string;
   /** Only return these IDs when context.supportsExternalMediaIds is true. */
   imdbId?: string;
   malId?: number;
