@@ -55,6 +55,8 @@ export default function createSource(context) {
     {
       id: 'bingebang',
       name: 'BingeBang',
+      browser: {},
+      deferProbe: true,
       page: (base, key, s, e) =>
         /^\/(movie|tv)\/play\/[\w-]+$/.test(key) ? base + key + (s ? '/' + s + '/' + e : '') : '',
     },

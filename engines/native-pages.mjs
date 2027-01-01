@@ -44,7 +44,14 @@ export function nativePages(context, providers) {
           headers: { Referer: base + '/' },
         }),
       );
-    const result = await pages.get(page);
+    let result;
+    try {
+      result = await pages.get(page);
+    } catch (error) {
+      if (provider.deferProbe && provider.browser && error?.code === 'challenge_required')
+        return { playerPage: { url: page, ...provider.browser } };
+      throw error;
+    }
     const finalUrl = result.url || page,
       html = text(result.body);
     const headers = { Referer: finalUrl, Origin: new URL(finalUrl).origin };
@@ -102,8 +109,14 @@ export function nativePages(context, providers) {
     const results = await Promise.all(
       providers.map(async (provider) => {
         try {
-          const found = await probe(provider, key, ...episodes[0], pages);
-          if (!found.length && !found.playerPage) return null;
+          // A dynamic player may need the user's browser session. Do not fetch
+          // the first episode during metadata loading or hide a whole season.
+          if (provider.deferProbe && provider.browser) {
+            if (!provider.page(await siteBase(context), key, ...episodes[0])) return null;
+          } else {
+            const found = await probe(provider, key, ...episodes[0], pages);
+            if (!found.length && !found.playerPage) return null;
+          }
         } catch (error) {
           if (['cancelled', 'resource_limit', 'auth_session_changed'].includes(error?.code))
             throw error;

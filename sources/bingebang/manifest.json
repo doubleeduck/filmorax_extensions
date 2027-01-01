@@ -37,6 +37,8 @@
         "origins": ["https://bingebang.sx"],
         "imageOrigins": ["https://bingebang.sx", "https://image.tmdb.org"],
         "streamOrigins": ["https://bingebang.sx"],
+        "playerPageOrigins": ["https://bingebang.sx"],
+        "browserMediaOrigins": ["https://bingebang.sx"],
         "userAgentProfile": "browser",
         "methods": ["GET"],
         "maxConcurrentRequests": 4,

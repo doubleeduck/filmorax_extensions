@@ -63,11 +63,41 @@ test('BingeBang uses site IDs, filtered discovery, search header and cast credit
   const result = await source.search({ selectedFilters: { genre: ['28'], sort: ['rating'] } });
   assert.equal(result.hasMore, true);
   const detail = await source.loadDetails({ itemId: result.items[0].id });
-  assert.deepEqual(detail.playbackGroups, []);
+  const [group] = detail.playbackGroups;
+  assert.equal(group.episodes.length, 1);
+  await assert.rejects(source.resolveStream(group.episodes[0]), { code: 'source_unavailable' });
   assert.equal(detail.cast[0].catalogFilters.actor[0], '1633');
   const byActor = await source.search({ selectedFilters: detail.cast[0].catalogFilters });
   assert.deepEqual(byActor.items, result.items);
   assert.deepEqual((await source.search({ searchTerm: 'Interstellar' })).items, result.items);
+});
+
+test('BingeBang defers dynamic players and resolves the selected episode only', async () => {
+  const pages = [];
+  const source = createBingeBang(
+    fixture('bingebang', (url) => {
+      if (url.pathname === '/api/tv/55')
+        return {
+          ...movie,
+          name: 'Series',
+          media_type: 'tv',
+          url: '/tv/watch/series',
+          play_url: '/tv/play/series',
+          seasons: [{ season_number: 2, available_episodes: 3 }],
+        };
+      pages.push(url.pathname);
+      if (url.pathname.endsWith('/2')) throw Object.assign(Error(), { code: 'challenge_required' });
+      return '<script src="/player.js"></script>';
+    }),
+  );
+  const detail = await source.loadDetails({ itemId: 'bingebang-tv-55/series' });
+  assert.deepEqual(pages, []);
+  const episodes = detail.playbackGroups[0].episodes;
+  for (const i of [1, 2]) {
+    const stream = await source.resolveStream(episodes[i]);
+    assert.equal(stream.playerPage.url, 'https://catalog.example/tv/play/series/2/' + (i + 1));
+  }
+  assert.deepEqual(pages, ['/tv/play/series/2/2', '/tv/play/series/2/3']);
 });
 
 test('BingeBang can read published home and title data if JSON fails', async () => {
