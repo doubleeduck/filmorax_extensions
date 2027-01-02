@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import createBingeBang from '../sources/bingebang/src/index.mjs';
 import createCineJoy from '../sources/cinejoy/src/index.mjs';
 import createTMDB from '../sources/tmdb/src/index.mjs';
@@ -53,6 +54,7 @@ test('shared identifiers are opt-in and distinguish TV from movies', async () =>
     const show = await createBingeBang({
       ...fixture('bingebang', () => ({
         ...movie,
+        tmdb_id: 902,
         name: 'Series',
         media_type: 'tv',
         url: '/tv/watch/series',
@@ -61,8 +63,43 @@ test('shared identifiers are opt-in and distinguish TV from movies', async () =>
       })),
       supportsCatalogKey: enabled,
     }).loadDetails({ itemId: 'bingebang-tv-55/series' });
-    assert.equal(show.catalogKey, enabled ? 'tmdb:tv:55' : undefined);
+    assert.equal(show.catalogKey, enabled ? 'tmdb:tv:902' : undefined);
   }
+});
+
+test('BingeBang uses the same origin for login, metadata and playback and keeps site IDs local', async () => {
+  const manifest = JSON.parse(
+    readFileSync(new URL('../sources/bingebang/manifest.json', import.meta.url), 'utf8'),
+  );
+  const [{ baseUrl, network, web }] = manifest.sources;
+  assert.equal(baseUrl, 'https://bingebang.sc');
+  assert.equal(web.loginUrl, baseUrl);
+  assert.ok(web.cookieOrigins.includes(baseUrl));
+  for (const key of [
+    'origins',
+    'authOrigins',
+    'streamOrigins',
+    'browserMediaOrigins',
+    'playerPageOrigins',
+  ]) {
+    assert.ok(network[key].includes(baseUrl), key);
+  }
+  const source = createBingeBang({
+    ...fixture('bingebang', (url) => {
+      assert.equal(url.origin, baseUrl);
+      if (url.pathname === '/api/movie/55') return movie;
+      assert.equal(url.pathname, movie.play_url);
+      return '<script src="/player.js"></script>';
+    }),
+    baseUrl,
+    supportsCatalogKey: true,
+  });
+  const detail = await source.loadDetails({
+    itemId: 'bingebang-movie-55/interstellar-2014-17bmdo',
+  });
+  assert.equal(detail.catalogKey, undefined);
+  const stream = await source.resolveStream(detail.playbackGroups[0].episodes[0]);
+  assert.equal(stream.playerPage.url, baseUrl + movie.play_url);
 });
 
 test('BingeBang uses site IDs, filtered discovery, search header and cast credits', async () => {

@@ -5,7 +5,7 @@
   "id": "filmorax.source.bingebang",
   "name": "BingeBang",
   "description": "BingeBang · Movies & TV",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "minAppVersion": "1.0.0",
   "publisherKeyId": "filmorax.sources",
   "entrypoint": "src/index.mjs",
@@ -18,7 +18,7 @@
       "language": "english",
       "category": "movies",
       "isNsfw": false,
-      "baseUrl": "https://bingebang.sx",
+      "baseUrl": "https://bingebang.sc",
       "supportsTorrentSearch": true,
       "capabilities": [
         "catalog",
@@ -34,18 +34,18 @@
       ],
       "parameters": {},
       "network": {
-        "origins": ["https://bingebang.sx"],
-        "imageOrigins": ["https://bingebang.sx", "https://image.tmdb.org"],
-        "streamOrigins": ["https://bingebang.sx"],
-        "playerPageOrigins": ["https://bingebang.sx"],
-        "browserMediaOrigins": ["https://bingebang.sx"],
+        "origins": ["https://bingebang.sc"],
+        "imageOrigins": ["https://bingebang.sc", "https://image.tmdb.org"],
+        "streamOrigins": ["https://bingebang.sc"],
+        "playerPageOrigins": ["https://bingebang.sc"],
+        "browserMediaOrigins": ["https://bingebang.sc"],
         "userAgentProfile": "browser",
         "methods": ["GET"],
         "maxConcurrentRequests": 4,
         "allowUserBaseUrl": true,
         "userBaseUrlUses": ["httpAndAuth", "image"],
         "allowSubdomains": true,
-        "authOrigins": ["https://bingebang.sx"]
+        "authOrigins": ["https://bingebang.sc"]
       },
       "presentation": {
         "icon": "assets/icon.png",
@@ -58,8 +58,8 @@
         }
       },
       "web": {
-        "loginUrl": "https://bingebang.sx",
-        "cookieOrigins": ["https://bingebang.sx"]
+        "loginUrl": "https://bingebang.sc",
+        "cookieOrigins": ["https://bingebang.sc"]
       }
     }
   ],

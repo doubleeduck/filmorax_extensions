@@ -39,7 +39,8 @@ function convert(data, base, details = false, context) {
   );
   if (!item) return null;
   item.id = 'bingebang-' + type + '-' + data.id + '/' + data.url.split('/').pop();
-  if (context?.supportsCatalogKey) item.catalogKey = 'tmdb:' + type + ':' + data.id;
+  if (context?.supportsCatalogKey && /^[1-9]\d*$/.test(String(data.tmdb_id)))
+    item.catalogKey = 'tmdb:' + type + ':' + data.tmdb_id;
   item.webUrl = base + data.url;
   item.metadata = item.metadata.map((row) => {
     if (['studio', 'director'].includes(row.kind))
